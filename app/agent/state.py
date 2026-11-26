@@ -30,6 +30,7 @@ class QueryState(TypedDict, total=False):
     sql: str
     error: str | None
     retries: int  # 已经纠错的次数，校验回边靠它限制上限
+    blocked: bool  # 触发只读防护：不进纠错循环，直接拒绝
     result: dict[str, Any]
 
 

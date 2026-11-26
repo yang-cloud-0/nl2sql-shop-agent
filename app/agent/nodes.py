@@ -6,6 +6,7 @@ from langgraph.runtime import Runtime
 
 from ..db import explain, run_query
 from ..llm import ask_json, ask_text
+from .guard import UnsafeSQLError, enforce_readonly
 from . import prompts
 from .progress import emit
 from .state import Context, QueryState
@@ -25,7 +26,7 @@ async def extract_keywords(state: QueryState, runtime: Runtime[Context]) -> dict
     keywords = list(dict.fromkeys([question, *words]))
     emit(step, "success", "、".join(keywords[1:]))
     # 每个新问题都从 0 开始计纠错次数
-    return {"keywords": keywords, "retries": 0, "error": None}
+    return {"keywords": keywords, "retries": 0, "error": None, "blocked": False}
 
 
 # ---------------- 三路并行召回 ----------------
@@ -250,9 +251,23 @@ async def generate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
 
 
 async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
+    """两步：先只读防护（程序规则），再 EXPLAIN 预检（数据库解析）。"""
     emit("validate_sql", "running")
+    ctx = runtime.context
+    dialect = {"mysql": "mysql", "sqlite": "sqlite"}.get(ctx.engine.dialect.name, "mysql")
     try:
-        await explain(runtime.context.engine, state["sql"])
+        safe_sql = enforce_readonly(state["sql"], dialect, set(ctx.repo.tables), ctx.settings.default_limit)
+    except UnsafeSQLError as exc:
+        emit("validate_sql", "error", f"已拦截：{exc}")
+        return {"error": f"已拦截不安全的 SQL：{exc}", "blocked": True}
+    except ValueError as exc:  # 语法错误，交给纠错
+        safe_sql, parse_error = state["sql"], exc
+    else:
+        parse_error = None
+    try:
+        if parse_error:
+            raise parse_error
+        await explain(ctx.engine, safe_sql)
     except Exception as exc:
         # 失败分支必须上报 error：之前这里写成了 success，前端会显示"校验通过"，
         # 但实际进入了纠错分支，用户看到的进度和真实执行路径对不上
@@ -263,7 +278,7 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
         emit("validate_sql", "error", msg)
         return {"error": msg}
     emit("validate_sql", "success")
-    return {"error": None}
+    return {"error": None, "sql": safe_sql}  # 执行的是补过 LIMIT 的版本
 
 
 async def correct_sql(state: QueryState, runtime: Runtime[Context]) -> dict:

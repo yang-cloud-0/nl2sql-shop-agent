@@ -21,6 +21,8 @@ def make_after_validate(max_retries: int):
     def after_validate(state: QueryState) -> str:
         if not state.get("error"):
             return "run_sql"
+        if state.get("blocked"):
+            return END  # 只读防护拦下的 SQL 不交给模型"修"，直接拒绝
         if state.get("retries", 0) < max_retries:
             return "correct_sql"
         return END  # 达到上限：不再调用模型，直接把错误返回给用户

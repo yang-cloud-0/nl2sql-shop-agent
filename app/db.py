@@ -7,8 +7,13 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 
-def make_engine(url: str) -> AsyncEngine:
-    return create_async_engine(url, pool_pre_ping=True, pool_recycle=1800)
+def make_engine(url: str, max_execution_ms: int = 5000) -> AsyncEngine:
+    kwargs = {}
+    if url.startswith("mysql"):
+        # 单条查询最多执行 5 秒，防止大表全表扫描拖垮业务库（仅对 SELECT 生效）
+        kwargs["connect_args"] = {"init_command": f"SET SESSION MAX_EXECUTION_TIME={int(max_execution_ms)}"}
+        return create_async_engine(url, pool_pre_ping=True, pool_recycle=1800, **kwargs)
+    return create_async_engine(url)
 
 
 async def fetch_distinct(engine: AsyncEngine, table: str, column: str, limit: int = 1000) -> list[str]:
