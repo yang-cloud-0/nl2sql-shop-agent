@@ -25,7 +25,7 @@ async def test_end_to_end_query(knowledge, engine):
     assert "fact_order.status = '已支付'" in gen_prompt and "SQLite" in gen_prompt
 
 
-async def test_validation_error_is_corrected_once(knowledge, engine):
+async def test_validation_error_is_corrected(knowledge, engine):
     bad = GOOD_SQL.replace("u.region", "u.area")
     llm = RoutingFakeLLM(script={**BASE, "生成SQL": [bad], "纠正SQL": [GOOD_SQL]})
     _, state = await run_graph(build_graph(), make_context(knowledge, engine, llm), "各大区的GMV")
@@ -41,5 +41,25 @@ async def test_validation_failure_reports_error_status(knowledge, engine):
     llm = RoutingFakeLLM(script={**BASE, "生成SQL": [bad], "纠正SQL": [GOOD_SQL]})
     events, _ = await run_graph(build_graph(), make_context(knowledge, engine, llm), "各大区的GMV")
     validate = [e for e in events if e["step"] == "校验 SQL"]
-    assert [e["status"] for e in validate] == ["running", "error"]
-    assert "area" in validate[-1]["detail"]
+    assert [e["status"] for e in validate][:2] == ["running", "error"]
+    assert "area" in validate[1]["detail"]
+
+
+async def test_corrected_sql_is_revalidated_until_it_passes(knowledge, engine):
+    bad1 = GOOD_SQL.replace("u.region", "u.area")
+    bad2 = GOOD_SQL.replace("o.amount", "o.money")
+    llm = RoutingFakeLLM(script={**BASE, "生成SQL": [bad1], "纠正SQL": [bad2, GOOD_SQL]})
+    events, state = await run_graph(build_graph(max_retries=2), make_context(knowledge, engine, llm), "各大区的GMV")
+    assert llm.calls.count("纠正SQL") == 2
+    assert state["retries"] == 2 and state["error"] is None and state["result"]["rows"]
+    statuses = [e["status"] for e in events if e["step"] == "校验 SQL"]
+    assert statuses == ["running", "error", "running", "error", "running", "success"]
+
+
+async def test_retry_cap_stops_calling_model(knowledge, engine):
+    bad = GOOD_SQL.replace("u.region", "u.area")
+    llm = RoutingFakeLLM(script={**BASE, "生成SQL": [bad], "纠正SQL": [bad]})
+    events, state = await run_graph(build_graph(max_retries=2), make_context(knowledge, engine, llm), "各大区的GMV")
+    assert llm.calls.count("纠正SQL") == 2  # 到上限就停，不会无限循环
+    assert "已纠错 2 次" in state["error"]
+    assert not any(e["step"] == "执行 SQL" for e in events)  # 没通过校验的 SQL 不会被执行

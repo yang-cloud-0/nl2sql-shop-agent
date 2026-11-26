@@ -24,7 +24,8 @@ async def extract_keywords(state: QueryState, runtime: Runtime[Context]) -> dict
     # 去重并保持顺序；整句也作为一个检索词，向量检索对整句的效果通常更好
     keywords = list(dict.fromkeys([question, *words]))
     emit(step, "success", "、".join(keywords[1:]))
-    return {"keywords": keywords}
+    # 每个新问题都从 0 开始计纠错次数
+    return {"keywords": keywords, "retries": 0, "error": None}
 
 
 # ---------------- 三路并行召回 ----------------
@@ -255,8 +256,12 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
     except Exception as exc:
         # 失败分支必须上报 error：之前这里写成了 success，前端会显示"校验通过"，
         # 但实际进入了纠错分支，用户看到的进度和真实执行路径对不上
-        emit("validate_sql", "error", _short_error(exc))
-        return {"error": _short_error(exc)}
+        msg = _short_error(exc)
+        retries, limit = state.get("retries", 0), runtime.context.settings.max_sql_retries
+        if retries >= limit:
+            msg = f"已纠错 {retries} 次仍未通过校验：{msg}"
+        emit("validate_sql", "error", msg)
+        return {"error": msg}
     emit("validate_sql", "success")
     return {"error": None}
 
@@ -272,8 +277,9 @@ async def correct_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
         dialect=state["extra_context"]["dialect"],
     )
     sql = (await ask_text(runtime.context.llm, prompt)).rstrip(";").strip()
-    emit("correct_sql", "success", sql)
-    return {"sql": sql}
+    retries = state.get("retries", 0) + 1
+    emit("correct_sql", "success", f"第 {retries} 次纠错：{sql}")
+    return {"sql": sql, "retries": retries}
 
 
 async def run_sql(state: QueryState, runtime: Runtime[Context]) -> dict:

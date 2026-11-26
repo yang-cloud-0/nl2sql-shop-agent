@@ -3,8 +3,9 @@
 extract_keywords ─┬─ recall_column ─┐
                   ├─ recall_metric ─┼─ merge_retrieved ─┬─ filter_table ──┐
                   └─ recall_value ──┘                   └─ filter_metric ─┴─ add_extra_context
-  → generate_sql → validate_sql ─(有错)→ correct_sql → run_sql → END
-                               └(无错)───────────────→ run_sql
+  → generate_sql → validate_sql ──(无错)──→ run_sql → END
+                     ▲         │(有错且未超上限)
+                     └─ correct_sql ◄┘      (有错且已达上限)→ END，返回错误
 """
 from __future__ import annotations
 
@@ -16,11 +17,18 @@ from .state import Context, QueryState
 RECALL_NODES = ["recall_column", "recall_metric", "recall_value"]
 
 
-def after_validate(state: QueryState) -> str:
-    return "correct_sql" if state.get("error") else "run_sql"
+def make_after_validate(max_retries: int):
+    def after_validate(state: QueryState) -> str:
+        if not state.get("error"):
+            return "run_sql"
+        if state.get("retries", 0) < max_retries:
+            return "correct_sql"
+        return END  # 达到上限：不再调用模型，直接把错误返回给用户
+
+    return after_validate
 
 
-def build_graph(checkpointer=None):
+def build_graph(checkpointer=None, max_retries: int = 2):
     g = StateGraph(QueryState, context_schema=Context)
     g.add_node("extract_keywords", nodes.extract_keywords)
     for name in RECALL_NODES:
@@ -38,7 +46,7 @@ def build_graph(checkpointer=None):
     g.add_edge(["filter_table", "filter_metric"], "add_extra_context")
     g.add_edge("add_extra_context", "generate_sql")
     g.add_edge("generate_sql", "validate_sql")
-    g.add_conditional_edges("validate_sql", after_validate, ["correct_sql", "run_sql"])
-    g.add_edge("correct_sql", "run_sql")  # 纠错只做一次，纠完直接执行
+    g.add_conditional_edges("validate_sql", make_after_validate(max_retries), ["correct_sql", "run_sql", END])
+    g.add_edge("correct_sql", "validate_sql")  # 校验回边：纠正后的 SQL 必须重新校验，不能直接执行
     g.add_edge("run_sql", END)
     return g.compile(checkpointer=checkpointer)

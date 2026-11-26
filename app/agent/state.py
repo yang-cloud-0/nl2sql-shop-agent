@@ -29,6 +29,7 @@ class QueryState(TypedDict, total=False):
     extra_context: dict
     sql: str
     error: str | None
+    retries: int  # 已经纠错的次数，校验回边靠它限制上限
     result: dict[str, Any]
 
 

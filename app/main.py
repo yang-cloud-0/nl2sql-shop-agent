@@ -60,7 +60,7 @@ def create_app(context_factory: Callable[[], Awaitable[Context]] = default_conte
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.ctx = await context_factory()
-        app.state.graph = build_graph()
+        app.state.graph = build_graph(max_retries=app.state.ctx.settings.max_sql_retries)
         yield
         await app.state.ctx.engine.dispose()
 
