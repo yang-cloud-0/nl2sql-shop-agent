@@ -4,7 +4,8 @@ from __future__ import annotations
 import jieba.analyse
 from langgraph.runtime import Runtime
 
-from ..llm import ask_json
+from ..db import explain, run_query
+from ..llm import ask_json, ask_text
 from . import prompts
 from .progress import emit
 from .state import Context, QueryState
@@ -191,3 +192,100 @@ async def filter_metric(state: QueryState, runtime: Runtime[Context]) -> dict:
     kept = [m for m in metrics if m["name"] in names]  # 只保留候选里真实存在的指标
     emit("filter_metric", "success", "、".join(m["name"] for m in kept) or "无")
     return {"metric_infos": kept}
+
+
+# ---------------- 生成、校验、执行 ----------------
+
+
+def _metrics_text(metric_infos: list[dict]) -> str:
+    if not metric_infos:
+        return "（无）"
+    return "\n".join(
+        f"- {m['name']} = {m['expression']}" + (f"，过滤条件：{m['condition']}" if m["condition"] else "") + f"（{m['description']}）"
+        for m in metric_infos
+    )
+
+
+async def add_extra_context(state: QueryState, runtime: Runtime[Context]) -> dict:
+    """补充模型自己不知道的信息：今天几号（"上个月"要靠它）、数据库方言和版本。"""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from sqlalchemy import text
+
+    emit("add_extra_context", "running")
+    now = datetime.now(ZoneInfo("Asia/Shanghai"))
+    engine = runtime.context.engine
+    dialect = engine.dialect.name
+    version = ""
+    try:
+        async with engine.connect() as conn:
+            q = "SELECT sqlite_version()" if dialect == "sqlite" else "SELECT VERSION()"
+            version = str((await conn.execute(text(q))).scalar())
+    except Exception:
+        pass
+    ctx = {
+        "today": now.strftime("%Y-%m-%d"),
+        "weekday": "星期" + "一二三四五六日"[now.weekday()],
+        "dialect": {"mysql": "MySQL", "sqlite": "SQLite"}.get(dialect, dialect),
+        "version": version,
+    }
+    emit("add_extra_context", "success", f"{ctx['today']} · {ctx['dialect']} {version}")
+    return {"extra_context": ctx}
+
+
+async def generate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
+    emit("generate_sql", "running")
+    ec = state["extra_context"]
+    prompt = prompts.GENERATE_SQL.format(
+        question=state["question"],
+        tables=_tables_yaml(state["table_infos"]),
+        metrics=_metrics_text(state.get("metric_infos", [])),
+        **ec,
+    )
+    sql = (await ask_text(runtime.context.llm, prompt)).rstrip(";").strip()
+    emit("generate_sql", "success", sql)
+    return {"sql": sql}
+
+
+async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
+    emit("validate_sql", "running")
+    try:
+        await explain(runtime.context.engine, state["sql"])
+    except Exception as exc:
+        emit("validate_sql", "success")
+        return {"error": _short_error(exc)}
+    emit("validate_sql", "success")
+    return {"error": None}
+
+
+async def correct_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
+    emit("correct_sql", "running", state.get("error"))
+    prompt = prompts.CORRECT_SQL.format(
+        question=state["question"],
+        tables=_tables_yaml(state["table_infos"]),
+        metrics=_metrics_text(state.get("metric_infos", [])),
+        sql=state["sql"],
+        error=state["error"],
+        dialect=state["extra_context"]["dialect"],
+    )
+    sql = (await ask_text(runtime.context.llm, prompt)).rstrip(";").strip()
+    emit("correct_sql", "success", sql)
+    return {"sql": sql}
+
+
+async def run_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
+    emit("run_sql", "running")
+    try:
+        result = await run_query(runtime.context.engine, state["sql"])
+    except Exception as exc:
+        emit("run_sql", "error", _short_error(exc))
+        return {"error": _short_error(exc), "result": {}}
+    emit("run_sql", "success", f"{len(result['rows'])} 行")
+    return {"error": None, "result": result}
+
+
+def _short_error(exc: Exception) -> str:
+    """数据库异常里常带整条 SQL 和堆栈，只留第一行，既省 token 又不泄露连接信息。"""
+    msg = str(getattr(exc, "orig", None) or exc)
+    return msg.splitlines()[0][:300]

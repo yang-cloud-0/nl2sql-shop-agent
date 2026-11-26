@@ -30,3 +30,19 @@ class RoutingFakeLLM(BaseChatModel):
             raise RuntimeError(f"假模型没有为任务 {task} 准备回复")
         reply = replies.pop(0) if len(replies) > 1 else replies[0]
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content=reply))])
+
+
+DEFAULT_SQL = "SELECT COUNT(*) AS 订单数 FROM fact_order"
+
+
+def script(**overrides: list[str]) -> dict[str, list[str]]:
+    """完整链路的默认回复，各测试只覆盖自己关心的任务。"""
+    base = {
+        "关键词扩展": ["[]"],
+        "筛选表和字段": ["{}"],
+        "筛选指标": ["[]"],
+        "生成SQL": [DEFAULT_SQL],
+        "纠正SQL": [DEFAULT_SQL],
+    }
+    base.update(overrides)
+    return base

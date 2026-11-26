@@ -2,7 +2,7 @@ from app.agent.graph import build_graph
 from app.agent.nodes import prune_tables
 
 from .conftest import make_context, run_graph
-from .fakes import RoutingFakeLLM
+from .fakes import RoutingFakeLLM, script
 
 TABLES = [
     {
@@ -32,11 +32,13 @@ def test_prune_falls_back_when_selection_is_useless():
 
 async def test_filter_nodes_in_graph(knowledge, engine):
     llm = RoutingFakeLLM(
-        script={
-            "关键词扩展": ['["GMV", "城市"]'],
-            "筛选表和字段": ['{"fact_order": ["amount", "status"], "dim_user": ["city"]}'],
-            "筛选指标": ['["GMV", "不存在的指标"]'],
-        }
+        script=script(
+            **{
+                "关键词扩展": ['["GMV", "城市"]'],
+                "筛选表和字段": ['{"fact_order": ["amount", "status"], "dim_user": ["city"]}'],
+                "筛选指标": ['["GMV", "不存在的指标"]'],
+            }
+        )
     )
     _, state = await run_graph(build_graph(), make_context(knowledge, engine, llm), "各城市GMV")
     assert {t["name"] for t in state["table_infos"]} == {"fact_order", "dim_user"}

@@ -1,11 +1,11 @@
 from app.agent.graph import build_graph
 
 from .conftest import make_context, run_graph
-from .fakes import RoutingFakeLLM
+from .fakes import RoutingFakeLLM, script
 
 
 async def test_three_way_recall_dedup_and_key_columns(knowledge, engine):
-    llm = RoutingFakeLLM(script={"关键词扩展": ['["GMV", "华南", "大区"]']})
+    llm = RoutingFakeLLM(script=script(**{"关键词扩展": ['["GMV", "华南", "大区"]']}))
     events, state = await run_graph(build_graph(), make_context(knowledge, engine, llm), "华南大区的GMV")
     assert "GMV" in state["metric_hits"]
     assert {"column_id": "dim_user.region", "value": "华南"} in state["value_hits"]
