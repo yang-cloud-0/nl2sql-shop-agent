@@ -4,6 +4,7 @@ from __future__ import annotations
 from langgraph.config import get_stream_writer
 
 STEP_NAMES = {
+    "rewrite_question": "改写追问",
     "extract_keywords": "抽取关键词",
     "recall_column": "召回字段",
     "recall_metric": "召回指标",

@@ -5,8 +5,9 @@ Context 放客户端、连接池这类不可序列化的依赖，通过 LangGrap
 """
 from __future__ import annotations
 
+import operator
 from dataclasses import dataclass
-from typing import Any, TypedDict
+from typing import Annotated, Any, TypedDict
 
 from langchain_core.language_models import BaseChatModel
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -17,7 +18,10 @@ from ..stores import MetaVectorStore, ValueSearch
 
 
 class QueryState(TypedDict, total=False):
-    question: str
+    question: str  # 本轮实际用于检索和生成的问题（追问会被改写成完整问题）
+    raw_question: str  # 用户原话
+    # 多轮历史：operator.add 作为 reducer，每轮追加一条，靠 checkpointer 按会话保存
+    history: Annotated[list[dict], operator.add]
     keywords: list[str]
     # 三路召回各写各的字段，并行时不会互相覆盖
     column_hits: list[str]

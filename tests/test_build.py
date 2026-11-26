@@ -3,7 +3,7 @@ from app.stores import COLUMN_COLLECTION, METRIC_COLLECTION
 
 async def test_offline_build_and_basic_recall(knowledge):
     repo, vstore, values, stats = knowledge
-    assert stats["columns"] == len(repo.columns) and stats["metrics"] == 4
+    assert stats["columns"] == len(repo.columns) and stats["metrics"] == 5
     assert stats["values"] > 0
     cols = await vstore.search(COLUMN_COLLECTION, "城市", 3)
     assert "dim_user.city" in [h.key for h in cols]

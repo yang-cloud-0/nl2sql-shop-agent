@@ -40,3 +40,20 @@ async def test_sse_error_event_when_model_crashes(knowledge, engine):
     llm = RoutingFakeLLM(script={k: v for k, v in script().items() if k != "生成SQL"})  # 生成 SQL 时模型报错
     events = await _post(knowledge, engine, llm, "一共多少订单")
     assert events[-1][0] == "error" and "生成SQL" in events[-1][1]["message"]
+
+
+async def test_sse_clarify_then_answer_in_same_session(knowledge, engine):
+    clarify = '{"selected": [], "clarify": {"question": "销售额按哪个口径？", "options": ["GMV", "下单金额"]}}'
+    llm = RoutingFakeLLM(script=script(**{"关键词扩展": ['["销售额"]'], "筛选指标": [clarify]}))
+
+    async def factory():
+        return make_context(knowledge, engine, llm)
+
+    app = create_app(factory)
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            first = parse_sse((await client.post("/api/query", json={"question": "销售额", "session_id": "abc"})).text)
+            assert first[-1][0] == "clarify" and first[-1][1]["options"] == ["GMV", "下单金额"]
+            second = parse_sse((await client.post("/api/query", json={"session_id": "abc", "answer": "GMV"})).text)
+    assert second[-1][0] == "result" and second[-1][1]["session_id"] == "abc"

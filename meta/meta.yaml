@@ -58,3 +58,9 @@ metrics:
     expression: SUM(CASE WHEN fact_order.status = '已退款' THEN 1 ELSE 0 END) / COUNT(fact_order.order_id)
     condition: ""
     relevant_columns: [fact_order.status, fact_order.order_id]
+  - name: 下单金额
+    description: 全部订单（含已退款、已取消）的金额之和，反映下单规模，不等于实际成交
+    alias: [销售额, 下单总额, 订单总金额]
+    expression: SUM(fact_order.amount)
+    condition: ""
+    relevant_columns: [fact_order.amount]

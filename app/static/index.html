@@ -17,18 +17,19 @@
 </head>
 <body>
 <h2>电商数据问数助手</h2>
-<form id="f"><input id="q" placeholder="例如：各大区上个月的 GMV 是多少" autofocus><button>查询</button></form>
+<form id="f"><input id="q" placeholder="例如：各大区上个月的 GMV 是多少" autofocus><button>查询</button><button type="button" onclick="sessionId=crypto.randomUUID().replaceAll('-','');this.textContent='已开启新会话'">新会话</button></form>
 <ol id="steps"></ol>
 <div id="out"></div>
 <script>
 // EventSource 只支持 GET，这里用 fetch + ReadableStream 手动解析 POST 的 SSE
 const $ = (id) => document.getElementById(id);
-$("f").onsubmit = async (e) => {
-  e.preventDefault();
+let sessionId = crypto.randomUUID().replaceAll("-", "");  // 同一页面内的追问共享会话
+$("f").onsubmit = (e) => { e.preventDefault(); ask({question: $("q").value}); };
+async function ask(body) {
   $("steps").innerHTML = ""; $("out").innerHTML = "";
   const resp = await fetch("/api/query", {
     method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({question: $("q").value}),
+    body: JSON.stringify({...body, session_id: sessionId}),
   });
   const reader = resp.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = "";
@@ -44,7 +45,7 @@ $("f").onsubmit = async (e) => {
       handle(ev, data);
     }
   }
-};
+}
 function handle(ev, d) {
   if (ev === "progress") {
     const li = document.createElement("li");
@@ -54,7 +55,14 @@ function handle(ev, d) {
   } else if (ev === "result") {
     const head = d.columns.map((c) => `<th>${c}</th>`).join("");
     const body = d.rows.map((r) => "<tr>" + r.map((v) => `<td>${v ?? ""}</td>`).join("") + "</tr>").join("");
-    $("out").innerHTML = `<pre>${d.sql}</pre><table><tr>${head}</tr>${body}</table>`;
+    $("out").innerHTML = `<p>${d.question}</p><pre>${d.sql}</pre><table><tr>${head}</tr>${body}</table>`;
+  } else if (ev === "clarify") {
+    $("out").innerHTML = `<p>${d.question}</p>`;
+    for (const opt of d.options) {
+      const b = document.createElement("button");
+      b.textContent = opt; b.onclick = () => ask({answer: opt});
+      $("out").appendChild(b);
+    }
   } else if (ev === "error") {
     $("out").innerHTML = `<p class="error">${d.message}</p>` + (d.sql ? `<pre>${d.sql}</pre>` : "");
   }

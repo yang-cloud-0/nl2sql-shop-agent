@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import jieba.analyse
 from langgraph.runtime import Runtime
+from langgraph.types import interrupt
 
 from ..db import explain, run_query
 from ..llm import ask_json, ask_text
@@ -10,6 +11,24 @@ from .guard import UnsafeSQLError, enforce_readonly
 from . import prompts
 from .progress import emit
 from .state import Context, QueryState
+
+
+async def rewrite_question(state: QueryState, runtime: Runtime[Context]) -> dict:
+    """多轮追问：有历史时，把"那华南呢"改写成"华南大区上个月的 GMV 是多少"。"""
+    raw = state["question"]
+    history = state.get("history", [])[-3:]  # 只带最近 3 轮，控制 token
+    if not history:
+        return {"raw_question": raw}
+    emit("rewrite_question", "running")
+    lines = "\n".join(f"第{i + 1}轮 用户：{h['question']}\n第{i + 1}轮 SQL：{h['sql']}" for i, h in enumerate(history))
+    try:
+        rewritten = await ask_text(runtime.context.llm, prompts.REWRITE_QUESTION.format(history=lines, question=raw))
+    except Exception as exc:
+        emit("rewrite_question", "error", f"改写失败，按原问题处理：{exc}")
+        return {"raw_question": raw}
+    rewritten = rewritten.strip() or raw
+    emit("rewrite_question", "success", rewritten)
+    return {"raw_question": raw, "question": rewritten}
 
 
 async def extract_keywords(state: QueryState, runtime: Runtime[Context]) -> dict:
@@ -185,13 +204,27 @@ async def filter_metric(state: QueryState, runtime: Runtime[Context]) -> dict:
     if not metrics:
         emit("filter_metric", "success", "无候选指标")
         return {"metric_infos": []}
+    by_name = {m["name"]: m for m in metrics}
     listing = "\n".join(f"- {m['name']}：{m['description']}" for m in metrics)
     try:
-        chosen = await ask_json(runtime.context.llm, prompts.FILTER_METRIC.format(question=state["question"], metrics=listing))
-        names = {str(n) for n in chosen} if isinstance(chosen, list) else set()
+        reply = await ask_json(runtime.context.llm, prompts.FILTER_METRIC.format(question=state["question"], metrics=listing))
     except Exception:
-        names = {m["name"] for m in metrics}
-    kept = [m for m in metrics if m["name"] in names]  # 只保留候选里真实存在的指标
+        reply = {"selected": list(by_name)}
+    if isinstance(reply, list):  # 兼容模型只回了数组
+        reply = {"selected": reply}
+    names = [str(n) for n in reply.get("selected") or [] if str(n) in by_name]  # 只保留真实存在的指标
+
+    clarify = reply.get("clarify")
+    if isinstance(clarify, dict):
+        options = [o for o in clarify.get("options", []) if o in by_name]
+        if len(options) >= 2:
+            # 口径有歧义：暂停整张图，把问题抛给用户。
+            # interrupt 的返回值就是用户通过 Command(resume=...) 传回来的选择；
+            # 暂停期间状态保存在 checkpointer 里，恢复后从这个节点重新执行。
+            emit("filter_metric", "running", "口径有歧义，等待用户确认")
+            choice = interrupt({"question": clarify.get("question") or "请选择统计口径", "options": options})
+            names = [choice] if choice in by_name else options[:1]
+    kept = [by_name[n] for n in names]
     emit("filter_metric", "success", "、".join(m["name"] for m in kept) or "无")
     return {"metric_infos": kept}
 
@@ -305,7 +338,9 @@ async def run_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
         emit("run_sql", "error", _short_error(exc))
         return {"error": _short_error(exc), "result": {}}
     emit("run_sql", "success", f"{len(result['rows'])} 行")
-    return {"error": None, "result": result}
+    # 只有成功的轮次写入历史，追问改写时才有可靠的上一轮 SQL 可参考
+    turn = {"question": state["question"], "sql": state["sql"]}
+    return {"error": None, "result": result, "history": [turn]}
 
 
 def _short_error(exc: Exception) -> str:

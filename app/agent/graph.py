@@ -1,6 +1,6 @@
-"""LangGraph 状态图定义：12 个节点。
+"""LangGraph 状态图定义：在原项目 12 个节点基础上，前面加了 rewrite_question（多轮追问改写）。
 
-extract_keywords ─┬─ recall_column ─┐
+rewrite_question → extract_keywords ─┬─ recall_column ─┐
                   ├─ recall_metric ─┼─ merge_retrieved ─┬─ filter_table ──┐
                   └─ recall_value ──┘                   └─ filter_metric ─┴─ add_extra_context
   → generate_sql → validate_sql ──(无错)──→ run_sql → END
@@ -32,6 +32,7 @@ def make_after_validate(max_retries: int):
 
 def build_graph(checkpointer=None, max_retries: int = 2):
     g = StateGraph(QueryState, context_schema=Context)
+    g.add_node("rewrite_question", nodes.rewrite_question)
     g.add_node("extract_keywords", nodes.extract_keywords)
     for name in RECALL_NODES:
         g.add_node(name, getattr(nodes, name))
@@ -39,7 +40,8 @@ def build_graph(checkpointer=None, max_retries: int = 2):
                  "generate_sql", "validate_sql", "correct_sql", "run_sql"]:
         g.add_node(name, getattr(nodes, name))
 
-    g.add_edge(START, "extract_keywords")
+    g.add_edge(START, "rewrite_question")
+    g.add_edge("rewrite_question", "extract_keywords")
     for name in RECALL_NODES:  # 扇出：三路并行
         g.add_edge("extract_keywords", name)
     g.add_edge(RECALL_NODES, "merge_retrieved")  # 扇入：三路都完成后才执行 merge
