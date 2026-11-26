@@ -1,1 +1,161 @@
-# 电商数据自然语言问数助手（开发中）
+# 电商经营数据问数 Agent（nl2sql-shop-agent）
+
+用自然语言问电商经营数据，例如"华南大区 10 月的 GMV 是多少"，Agent 生成 SQL、执行，并通过 SSE 把每一步进度推给前端。
+
+参照课程项目 shopkeeper-agent 的整体设计独立实现，核心思路是：**先召回元数据，再生成 SQL**。在此基础上做了 6 处改造：修复进度误写、加纠错回边、加只读防护、支持多轮追问与口径反问、封装 MCP Server、自建评测集。
+
+## 要解决的问题
+
+让大模型直接写 SQL，常见三类错误：
+
+| 错误 | 例子 | 本项目的做法 |
+|---|---|---|
+| 选错表、写错字段 | 写出不存在的 `area` 字段 | 只给模型看召回并裁剪后的表结构；EXPLAIN 预检，失败了回到纠错节点 |
+| 取值写错 | 把"北京"写成"北京市" | 维度取值放进 ES，命中的取值挂在字段上，一起写进提示词 |
+| 指标口径算错 | GMV 把退款订单也算进去 | 指标口径（表达式和过滤条件）登记在元数据里，召回后写进提示词；同一个说法对应多个口径时，反问用户 |
+
+为什么不把整个库的表结构都塞进提示词：真实数仓有几百张表，塞不下，而且无关的表越多，模型越容易选错。只召回相关字段，提示词更短，也更准。
+
+## 快速开始
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q                          # 30 个单元测试，不需要数据库、向量库和模型
+
+docker compose up -d               # MySQL 8 + Qdrant + Elasticsearch
+cp .env.example .env               # 填 LLM_API_KEY（任意 OpenAI 兼容端点）
+DW_ADMIN_URL=mysql+aiomysql://root:root123@127.0.0.1:3306/shop_dw python -m scripts.build_meta   # 离线建库
+uvicorn app.main:app --reload      # 打开 http://127.0.0.1:8000
+
+INTEGRATION=1 pytest tests/test_integration.py -q   # 在真实依赖上跑集成测试（不需要模型）
+python -m scripts.eval --tag v1    # 用真实模型跑 40 题评测
+python -m app.mcp_server           # 以 stdio 方式启动 MCP Server
+```
+
+示例数据（`app/sample_db.py`）是用固定随机种子生成的虚构数据：60 个用户、11 个商品、800 笔订单，时间范围是 2026-01-01 到 2026-11-20。
+
+## 架构
+
+```
+            ┌───────────── 离线建库 scripts/build_meta.py ─────────────┐
+ meta.yaml ─┤ 字段描述 + 别名 → Embedding → Qdrant「column」集合      │
+            │ 指标口径 + 别名 → Embedding → Qdrant「metric」集合      │
+ MySQL  ────┤ sync_values 字段的去重取值 → ES「column_value」索引     │
+            └──────────────────────────────────────────────────────────┘
+
+ 在线：POST /api/query（SSE）或 MCP 工具 query_data
+ rewrite_question → extract_keywords ─┬→ recall_column ─┐
+   （有历史时改写追问）  （分词+同义扩展）├→ recall_metric ─┼→ merge_retrieved ─┬→ filter_table ──┐
+                                      └→ recall_value ──┘ （按 column_id 去重   └→ filter_metric ─┤
+                                                             补齐主外键）       （歧义时 interrupt）│
+   ┌───────────────────────────────────────────────────────────────────────────────────────────┘
+   └→ add_extra_context → generate_sql → validate_sql ──(通过)──→ run_sql → END
+                                          ▲     │ 有错且未达上限
+                                          └ correct_sql ◄┘
+                                                │ 已达上限 / 被只读防护拦截 → END，返回 error
+```
+
+在原项目 12 个节点的基础上，前面加了 `rewrite_question`，一共 13 个节点。
+
+| 模块 | 文件 | 说明 |
+|---|---|---|
+| 状态与依赖 | `app/agent/state.py` | State 只放可以序列化的查询数据，交给 checkpointer 保存；客户端和连接池放在 Context，通过 LangGraph Runtime 注入 |
+| 节点 | `app/agent/nodes.py` | 每个节点读 State、只做一件事，再返回要更新的字段 |
+| 图 | `app/agent/graph.py` | 并行扇出与扇入、条件边、校验回边 |
+| 只读防护 | `app/agent/guard.py` | 用 sqlglot 把 SQL 解析成语法树后校验 |
+| 提示词 | `app/agent/prompts.py` | 每个提示词以【任务：xxx】开头，便于看日志和在测试里路由假模型 |
+| 存储 | `app/stores.py` | Qdrant 向量检索、ES 全文检索，以及内存版实现（测试用） |
+| 接口 | `app/main.py` | FastAPI SSE 接口：progress / result / error / clarify |
+| MCP | `app/mcp_server.py` | list_tables / list_metrics / query_data |
+| 评测 | `app/evaluation.py`、`eval/questions.yaml` | 40 题，带标准 SQL |
+
+### 几个关键设计
+
+**1. 三路召回，为什么取值走 ES。** 字段和指标是"意思相近就算命中"，适合用向量检索；取值是"华为""银川"这类专有名词，需要字面匹配，用全文检索更稳。三路召回从 `extract_keywords` 扇出、并行执行，各写各的 State 字段，到 `merge_retrieved` 汇合。汇合时按 `column_id`（`表名.字段名`）去重，并给涉及的每张表补上主外键，不然模型写不出 JOIN。
+
+**2. 模型只做选择，程序负责裁剪。** `filter_table` 只让模型回答"保留哪些表、哪些字段"，由程序 `prune_tables` 按选择裁剪表结构：模型编造的字段直接丢掉，主外键始终保留；如果模型一个合法的选择都没给，就退回全部候选。这样即使模型出错，上下文也不会因此出错。
+
+**3. 纠错回边与上限。** 原逻辑是校验失败后纠错一次就直接执行，纠错后的 SQL 没有再校验。改造后 `correct_sql → validate_sql` 形成回边，State 里的 `retries` 计数，默认最多纠错 2 次。达到上限就结束并返回错误，不再调用模型。
+
+**4. 只读防护：两道防线。**
+- 程序层（`guard.py`）：只放行单条 SELECT 或 UNION；拒绝写操作、`SELECT INTO`、元数据里没有登记的表，以及 SLEEP、BENCHMARK、LOAD_FILE；没写 LIMIT 的自动补 200。sqlglot 解析不了的 SQL 交给纠错，不会原样执行。被拦截的 SQL 不交给模型去"修"，直接拒绝，否则提示注入可以诱导模型反复尝试。
+- 数据库层：在线查询使用 `readonly` 账号，只有 SELECT 权限（`docker/mysql/02_readonly_user.sql`），会话级 `MAX_EXECUTION_TIME=5s`。
+
+**5. 多轮追问与口径反问。** checkpointer 按 `session_id` 保存状态，`history` 字段以 `operator.add` 作为 reducer，只记录成功的轮次。追问"那华南呢"时，`rewrite_question` 结合最近 3 轮的问题和 SQL，把它改写成一个完整的问题。"销售额"既可能指 GMV（只算已支付），也可能指下单金额（含退款），这时 `filter_metric` 调用 `interrupt()` 暂停整张图，前端收到 `clarify` 事件，用户选择后带上 `answer` 再请求一次，图通过 `Command(resume=...)` 从这个节点继续执行。
+
+## SSE 消息
+
+| event | 何时发送 | data |
+|---|---|---|
+| `progress` | 每个节点开始、成功或失败时 | `step` `status`（running / success / error）`detail` |
+| `result` | 查询成功 | `session_id` `question`（改写后的问题）`sql` `columns` `rows` |
+| `error` | 模型或数据库报错、纠错达到上限、被只读防护拦截 | `message` `sql` |
+| `clarify` | 指标口径有歧义 | `question` `options` `session_id` |
+
+响应头带 `X-Accel-Buffering: no`，防止经过 Nginx 时被缓冲。`EventSource` 只支持 GET，所以示例页面用 `fetch` 加 `ReadableStream` 手动解析 POST 返回的 SSE。
+
+## MCP Server
+
+在 Claude Desktop 的 `claude_desktop_config.json` 里加入：
+
+```json
+{
+  "mcpServers": {
+    "shop-nl2sql": {
+      "command": "/绝对路径/.venv/bin/python",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "/绝对路径/nl2sql-shop-agent"
+    }
+  }
+}
+```
+
+## 测试与评测
+
+**单元测试（30 个，`pytest -q`）**：用 SQLite 内存库、Qdrant `:memory:`、内存版取值检索和按任务路由的假模型（`tests/fakes.py`），覆盖三路召回、裁剪、纠错回边、上限、只读防护、多轮、反问、SSE 接口、MCP 协议和评测判分。
+
+**集成测试（1 个，`INTEGRATION=1`）**：在 docker compose 起的真实 MySQL、Qdrant、ES 上跑。已实测通过，建库写入 18 个字段、5 个指标、43 个取值；40 条标准 SQL 用只读账号全部能执行；用只读账号执行 DELETE 被数据库拒绝（ERROR 1142）。
+
+**评测集（40 题，`eval/questions.yaml`）**：每题都有人工写的标准 SQL。判分方式是：候选 SQL 和标准 SQL 的结果行集合一致就算正确，忽略列名、列顺序和行顺序，数值容差 0.01。用 `--max-retries 0` 可以对比没有纠错回边时的效果。
+
+| 版本 | 题数 | SQL 可执行率 | 结果正确率 | 触发纠错 | 反问 | 平均耗时 |
+|---|---|---|---|---|---|---|
+| 待实测（需要配置 LLM_API_KEY 后运行 `python -m scripts.eval`） | 40 | – | – | – | – | – |
+
+> 这里的数字只填脚本实际跑出来的结果，不手填、不估算。
+
+## 分阶段提交与学习笔记
+
+每个提交只完成一个子任务，可以用 `git checkout <hash>` 回到任意阶段，看当时的代码。
+
+| # | 提交 | 学到什么 / 面试可以讲什么 |
+|---|---|---|
+| 1 | 项目骨架 | 配置集中放在 pydantic-settings 里；三个依赖各自负责什么 |
+| 2 | 示例库与元数据 | 元数据是这个项目的"知识库"：字段的业务描述、角色、别名、指标口径 |
+| 3 | 元数据仓库与 Embedding | 没有密钥时用哈希向量兜底，它**没有语义能力**，只是为了能离线跑通；业务词加入 jieba 词典 |
+| 4 | 大区字段 | 为多轮追问准备数据 |
+| 5 | 离线建库 | 离线建库和在线查询分开；为什么取值走 ES，字段走向量 |
+| 6 | 状态图骨架 | State 和 Context 的区别；`get_stream_writer` 上报自定义进度 |
+| 7 | 三路并行召回 | 扇出、扇入的写法：`add_edge([a, b, c], "merge")`；按 column_id 去重并补齐主外键 |
+| 8 | 过滤裁剪 | "模型做选择，程序做执行"，防止模型编造字段 |
+| 9 | 生成、校验、执行 | EXPLAIN 预检只解析不执行；这一版按原项目逻辑只纠错一次，**并且原样复现了原项目的进度误写问题** |
+| 10 | SSE 接口 | `stream_mode=["custom","values"]` 同时拿到进度和最终状态；为什么要关闭 Nginx 缓冲 |
+| 11 | 修复进度误写 | 失败分支把进度写成了 success，前端显示和真实执行路径对不上；补了回归用例 |
+| 12 | 纠错回边与上限 | 条件边返回 END；为什么纠错后的 SQL 必须重新校验 |
+| 13 | 只读防护 | 为什么用语法树而不是正则；被拦截的 SQL 为什么不交给模型修 |
+| 14 | 多轮与反问 | checkpointer、reducer、`interrupt` 与 `Command(resume)` |
+| 15 | MCP Server | MCP 是什么：把能力以标准协议暴露给任意 Agent 客户端 |
+| 16 | 评测集 | 判分规则怎么定；为什么题目里的时间要写成明确日期 |
+| 17 | 集成测试 | 单元测试用假实现，集成测试用真实依赖，两者分工不同 |
+
+建议的复盘顺序：先看 `graph.py` 顶部的图 → 用 `tests/test_sql_flow.py` 跟一遍完整流程 → 再看 `guard.py` 和 `test_guard.py` → 最后看 `test_multiturn.py` 里的 interrupt。
+
+## 已知局限
+
+- 评测分数还没跑：需要接入真实模型（见上表）。
+- checkpointer 是内存版，进程重启后会话就丢了；多实例部署要换成 Redis 或 Postgres 版本。
+- 没有做接口限流和鉴权。
+- 无密钥时用的哈希向量只能匹配字面，换成真实 Embedding（如 text-embedding-v3）后召回效果才有意义。
+- ES 用的是 standard 分词器（中文按单字切分），生产环境应换成 IK 分词器。
+- 示例数据只有 3 张表、800 笔订单，没有验证过大规模数仓下的召回效果。
