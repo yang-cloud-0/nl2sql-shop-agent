@@ -1,0 +1,59 @@
+# 元数据知识库的"源头"：表、字段、指标的业务描述与同义词。
+# 离线建库脚本（scripts/build_meta.py）读取它：
+#   - 字段描述 + 别名 → 向量化写入 Qdrant 的 column 集合
+#   - 指标描述 + 别名 → 向量化写入 Qdrant 的 metric 集合
+#   - sync_values: true 的字段，从业务库取去重值 → 写入 ES 的 value 索引
+# column_id 统一用 "表名.字段名"。
+tables:
+  - name: fact_order
+    description: 订单事实表，一行一个订单
+    columns:
+      - {name: order_id, type: int, role: primary_key, description: 订单编号, alias: [订单号, 订单ID]}
+      - {name: user_id, type: int, role: foreign_key, ref: dim_user.user_id, description: 下单用户编号, alias: [买家]}
+      - {name: product_id, type: int, role: foreign_key, ref: dim_product.product_id, description: 购买商品编号, alias: [商品ID]}
+      - {name: order_date, type: date, role: dimension, description: 下单日期, alias: [日期, 时间, 下单时间, 月份]}
+      - {name: quantity, type: int, role: measure, description: 购买件数, alias: [销量, 件数, 数量]}
+      - {name: amount, type: decimal, role: measure, description: 订单实付金额（元）, alias: [金额, 销售额, 成交额, 收入]}
+      - {name: status, type: varchar, role: dimension, description: 订单状态（已支付/已退款/已取消）, alias: [状态, 退款, 取消], sync_values: true}
+  - name: dim_user
+    description: 用户维度表
+    columns:
+      - {name: user_id, type: int, role: primary_key, description: 用户编号, alias: [用户ID]}
+      - {name: user_name, type: varchar, role: dimension, description: 用户昵称, alias: [用户名, 客户名]}
+      - {name: gender, type: varchar, role: dimension, description: 用户性别, alias: [性别, 男女], sync_values: true}
+      - {name: city, type: varchar, role: dimension, description: 用户所在城市, alias: [城市, 地区, 区域], sync_values: true}
+      - {name: register_date, type: date, role: dimension, description: 注册日期, alias: [注册时间, 新用户]}
+  - name: dim_product
+    description: 商品维度表
+    columns:
+      - {name: product_id, type: int, role: primary_key, description: 商品编号, alias: [商品ID]}
+      - {name: product_name, type: varchar, role: dimension, description: 商品名称, alias: [商品, 产品, 型号], sync_values: true}
+      - {name: category, type: varchar, role: dimension, description: 商品品类, alias: [品类, 类目, 分类], sync_values: true}
+      - {name: brand, type: varchar, role: dimension, description: 商品品牌, alias: [品牌, 牌子], sync_values: true}
+      - {name: price, type: decimal, role: measure, description: 商品标价（元）, alias: [单价, 价格, 标价]}
+
+metrics:
+  - name: GMV
+    description: 成交总额，只统计已支付订单的实付金额之和
+    alias: [成交额, 销售额, 交易额, 营收, 卖了多少钱]
+    expression: SUM(fact_order.amount)
+    condition: fact_order.status = '已支付'
+    relevant_columns: [fact_order.amount, fact_order.status]
+  - name: 订单量
+    description: 已支付订单数
+    alias: [订单数, 单量, 多少单]
+    expression: COUNT(fact_order.order_id)
+    condition: fact_order.status = '已支付'
+    relevant_columns: [fact_order.order_id, fact_order.status]
+  - name: 客单价
+    description: 已支付订单的平均实付金额，GMV / 订单量
+    alias: [平均订单金额, 笔单价, ARPU]
+    expression: SUM(fact_order.amount) / COUNT(fact_order.order_id)
+    condition: fact_order.status = '已支付'
+    relevant_columns: [fact_order.amount, fact_order.order_id, fact_order.status]
+  - name: 退款率
+    description: 已退款订单数占全部订单数的比例
+    alias: [退货率, 退款比例]
+    expression: SUM(CASE WHEN fact_order.status = '已退款' THEN 1 ELSE 0 END) / COUNT(fact_order.order_id)
+    condition: ""
+    relevant_columns: [fact_order.status, fact_order.order_id]
