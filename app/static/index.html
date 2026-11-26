@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>电商数据问数助手</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 16px; color: #222; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; padding: 8px; font-size: 15px; }
+  button { padding: 8px 16px; }
+  #steps li { margin: 2px 0; font-size: 14px; }
+  .running { color: #888; } .success { color: #2a7; } .error { color: #c33; }
+  pre { background: #f5f5f5; padding: 8px; white-space: pre-wrap; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  td, th { border: 1px solid #ddd; padding: 4px 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h2>电商数据问数助手</h2>
+<form id="f"><input id="q" placeholder="例如：各大区上个月的 GMV 是多少" autofocus><button>查询</button></form>
+<ol id="steps"></ol>
+<div id="out"></div>
+<script>
+// EventSource 只支持 GET，这里用 fetch + ReadableStream 手动解析 POST 的 SSE
+const $ = (id) => document.getElementById(id);
+$("f").onsubmit = async (e) => {
+  e.preventDefault();
+  $("steps").innerHTML = ""; $("out").innerHTML = "";
+  const resp = await fetch("/api/query", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({question: $("q").value}),
+  });
+  const reader = resp.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const {value, done} = await reader.read();
+    if (done) break;
+    buf += value;
+    let i;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+      const ev = (raw.match(/^event: (.*)$/m) || [])[1] || "message";
+      const data = JSON.parse((raw.match(/^data: (.*)$/m) || [])[1] || "{}");
+      handle(ev, data);
+    }
+  }
+};
+function handle(ev, d) {
+  if (ev === "progress") {
+    const li = document.createElement("li");
+    li.className = d.status;
+    li.textContent = `${d.step} · ${d.status}${d.detail ? " · " + d.detail : ""}`;
+    $("steps").appendChild(li);
+  } else if (ev === "result") {
+    const head = d.columns.map((c) => `<th>${c}</th>`).join("");
+    const body = d.rows.map((r) => "<tr>" + r.map((v) => `<td>${v ?? ""}</td>`).join("") + "</tr>").join("");
+    $("out").innerHTML = `<pre>${d.sql}</pre><table><tr>${head}</tr>${body}</table>`;
+  } else if (ev === "error") {
+    $("out").innerHTML = `<p class="error">${d.message}</p>` + (d.sql ? `<pre>${d.sql}</pre>` : "");
+  }
+}
+</script>
+</body>
+</html>
