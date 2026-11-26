@@ -33,3 +33,13 @@ async def test_validation_error_is_corrected_once(knowledge, engine):
     assert state["result"]["rows"]
     correct_prompt = next(p for p in llm.prompts if "【任务：纠正SQL】" in p)
     assert "area" in correct_prompt  # 报错信息带给了模型
+
+
+async def test_validation_failure_reports_error_status(knowledge, engine):
+    """回归用例：校验失败时进度不能写成 success。"""
+    bad = GOOD_SQL.replace("u.region", "u.area")
+    llm = RoutingFakeLLM(script={**BASE, "生成SQL": [bad], "纠正SQL": [GOOD_SQL]})
+    events, _ = await run_graph(build_graph(), make_context(knowledge, engine, llm), "各大区的GMV")
+    validate = [e for e in events if e["step"] == "校验 SQL"]
+    assert [e["status"] for e in validate] == ["running", "error"]
+    assert "area" in validate[-1]["detail"]

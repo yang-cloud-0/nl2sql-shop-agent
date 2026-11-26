@@ -253,7 +253,9 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
     try:
         await explain(runtime.context.engine, state["sql"])
     except Exception as exc:
-        emit("validate_sql", "success")
+        # 失败分支必须上报 error：之前这里写成了 success，前端会显示"校验通过"，
+        # 但实际进入了纠错分支，用户看到的进度和真实执行路径对不上
+        emit("validate_sql", "error", _short_error(exc))
         return {"error": _short_error(exc)}
     emit("validate_sql", "success")
     return {"error": None}
