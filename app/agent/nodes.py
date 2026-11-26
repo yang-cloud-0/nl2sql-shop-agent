@@ -118,3 +118,76 @@ async def merge_retrieved(state: QueryState, runtime: Runtime[Context]) -> dict:
     ]
     emit("merge_retrieved", "success", f"{len(tables)} 张表、{len(column_ids)} 个字段")
     return {"table_infos": table_infos, "metric_infos": metric_infos}
+
+
+# ---------------- 过滤：模型只做选择，程序做裁剪 ----------------
+
+
+def _tables_yaml(table_infos: list[dict]) -> str:
+    import yaml
+
+    view = [
+        {
+            "表": t["name"],
+            "说明": t["description"],
+            "字段": [
+                {"名": c["name"], "类型": c["type"], "说明": c["description"], **({"示例取值": c["values"]} if c["values"] else {})}
+                for c in t["columns"]
+            ],
+        }
+        for t in table_infos
+    ]
+    return yaml.safe_dump(view, allow_unicode=True, sort_keys=False)
+
+
+def prune_tables(table_infos: list[dict], selection: dict) -> list[dict]:
+    """按模型的选择裁剪表结构。
+
+    - 模型选了不存在的表 / 字段：直接忽略（防止编造字段进入提示词）
+    - 主外键永远保留：模型常常漏选它们，导致后面写不出 JOIN
+    - 模型一个合法选择都没有：退回全部候选，宁可上下文多一点也不能空
+    """
+    if not isinstance(selection, dict):
+        return table_infos
+    kept = []
+    for t in table_infos:
+        chosen = selection.get(t["name"])
+        if not isinstance(chosen, list):
+            continue
+        chosen_set = {str(c) for c in chosen}
+        cols = [c for c in t["columns"] if c["name"] in chosen_set or c["role"] in ("primary_key", "foreign_key")]
+        if any(c["name"] in chosen_set for c in cols):
+            kept.append({**t, "columns": cols})
+    return kept or table_infos
+
+
+async def filter_table(state: QueryState, runtime: Runtime[Context]) -> dict:
+    emit("filter_table", "running")
+    tables = state.get("table_infos", [])
+    try:
+        selection = await ask_json(
+            runtime.context.llm, prompts.FILTER_TABLE.format(question=state["question"], tables=_tables_yaml(tables))
+        )
+    except Exception as exc:
+        emit("filter_table", "running", f"筛选失败，保留全部候选：{exc}")
+        selection = {}
+    kept = prune_tables(tables, selection)
+    emit("filter_table", "success", "、".join(f"{t['name']}({len(t['columns'])})" for t in kept))
+    return {"table_infos": kept}
+
+
+async def filter_metric(state: QueryState, runtime: Runtime[Context]) -> dict:
+    emit("filter_metric", "running")
+    metrics = state.get("metric_infos", [])
+    if not metrics:
+        emit("filter_metric", "success", "无候选指标")
+        return {"metric_infos": []}
+    listing = "\n".join(f"- {m['name']}：{m['description']}" for m in metrics)
+    try:
+        chosen = await ask_json(runtime.context.llm, prompts.FILTER_METRIC.format(question=state["question"], metrics=listing))
+        names = {str(n) for n in chosen} if isinstance(chosen, list) else set()
+    except Exception:
+        names = {m["name"] for m in metrics}
+    kept = [m for m in metrics if m["name"] in names]  # 只保留候选里真实存在的指标
+    emit("filter_metric", "success", "、".join(m["name"] for m in kept) or "无")
+    return {"metric_infos": kept}
