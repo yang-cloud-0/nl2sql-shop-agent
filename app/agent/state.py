@@ -1,0 +1,42 @@
+"""图的状态（State）与运行时依赖（Context）。
+
+State 只放"这一次查询过程中产生的数据"，可以被 checkpointer 序列化保存；
+Context 放客户端、连接池这类不可序列化的依赖，通过 LangGraph Runtime 注入每个节点。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, TypedDict
+
+from langchain_core.language_models import BaseChatModel
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from ..config import Settings
+from ..meta import MetaRepository
+from ..stores import MetaVectorStore, ValueSearch
+
+
+class QueryState(TypedDict, total=False):
+    question: str
+    keywords: list[str]
+    # 三路召回各写各的字段，并行时不会互相覆盖
+    column_hits: list[str]
+    metric_hits: list[str]
+    value_hits: list[dict]
+    # 汇合 + 过滤之后给 SQL 生成用的上下文
+    table_infos: list[dict]
+    metric_infos: list[dict]
+    extra_context: dict
+    sql: str
+    error: str | None
+    result: dict[str, Any]
+
+
+@dataclass
+class Context:
+    repo: MetaRepository
+    vstore: MetaVectorStore
+    values: ValueSearch
+    engine: AsyncEngine
+    llm: BaseChatModel
+    settings: Settings

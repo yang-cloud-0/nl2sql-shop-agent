@@ -28,3 +28,23 @@ async def knowledge(engine):
     values = InMemoryValueSearch()
     stats = await build_knowledge(repo, vstore, values, engine)
     return repo, vstore, values, stats
+
+
+def make_context(knowledge, engine, llm):
+    from app.agent.state import Context
+    from app.config import Settings
+
+    repo, vstore, values, _ = knowledge
+    return Context(repo=repo, vstore=vstore, values=values, engine=engine, llm=llm, settings=Settings(_env_file=None))
+
+
+async def run_graph(graph, ctx, question, config=None):
+    """跑一遍图，返回 (进度事件列表, 最终 state)。"""
+    events = []
+    final = None
+    async for mode, chunk in graph.astream({"question": question}, config=config, context=ctx, stream_mode=["custom", "values"]):
+        if mode == "custom":
+            events.append(chunk)
+        else:
+            final = chunk
+    return events, final
