@@ -16,6 +16,7 @@ DDL = [
         user_name VARCHAR(32) NOT NULL,
         gender VARCHAR(4) NOT NULL,
         city VARCHAR(16) NOT NULL,
+        region VARCHAR(8) NOT NULL,
         register_date DATE NOT NULL
     )""",
     """CREATE TABLE dim_product (
@@ -37,6 +38,7 @@ DDL = [
 ]
 
 CITIES = ["北京", "上海", "广州", "深圳", "杭州", "成都", "银川"]
+REGION = {"北京": "华北", "上海": "华东", "杭州": "华东", "广州": "华南", "深圳": "华南", "成都": "西南", "银川": "西北"}
 PRODUCTS = [
     ("华为 Mate 70", "手机", "华为", 5499), ("小米 15", "手机", "小米", 3999), ("iPhone 17", "手机", "苹果", 6999),
     ("联想小新 Pro", "电脑", "联想", 5299), ("MacBook Air", "电脑", "苹果", 8999),
@@ -54,7 +56,8 @@ def generate(seed: int = 42, users: int = 60, orders: int = 800) -> dict[str, li
     for uid in range(1, users + 1):
         name = rnd.choice(SURNAMES) + rnd.choice("伟芳娜敏静磊强洋艳军") + str(uid)
         reg = date(2025, 1, 1) + timedelta(days=rnd.randint(0, 600))
-        user_rows.append((uid, name, rnd.choice(["男", "女"]), rnd.choice(CITIES), reg.isoformat()))
+        city = rnd.choice(CITIES)
+        user_rows.append((uid, name, rnd.choice(["男", "女"]), city, REGION[city], reg.isoformat()))
     product_rows = [(pid, *p) for pid, p in enumerate(PRODUCTS, start=1)]
     order_rows = []
     start = date(2026, 1, 1)

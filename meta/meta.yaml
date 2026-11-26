@@ -21,7 +21,8 @@ tables:
       - {name: user_id, type: int, role: primary_key, description: 用户编号, alias: [用户ID]}
       - {name: user_name, type: varchar, role: dimension, description: 用户昵称, alias: [用户名, 客户名]}
       - {name: gender, type: varchar, role: dimension, description: 用户性别, alias: [性别, 男女], sync_values: true}
-      - {name: city, type: varchar, role: dimension, description: 用户所在城市, alias: [城市, 地区, 区域], sync_values: true}
+      - {name: city, type: varchar, role: dimension, description: 用户所在城市, alias: [城市, 地区], sync_values: true}
+      - {name: region, type: varchar, role: dimension, description: 用户所在大区（华北/华东/华南/西南/西北）, alias: [大区, 区域, 片区], sync_values: true}
       - {name: register_date, type: date, role: dimension, description: 注册日期, alias: [注册时间, 新用户]}
   - name: dim_product
     description: 商品维度表
