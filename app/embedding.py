@@ -47,22 +47,30 @@ class HashEmbedder:
 
 
 class OpenAICompatEmbedder:
-    def __init__(self, base_url: str, api_key: str, model: str, dim: int):
+    def __init__(self, base_url: str, api_key: str, model: str, dim: int, batch_size: int = 10):
         from langchain_openai import OpenAIEmbeddings
 
         self.dim = dim
+        # 百炼 text-embedding-v3 每次请求最多 10 条，langchain 默认一批 1000 条会直接 400。
+        # 这里自己分批，不同服务商的上限不同，可以用 EMBEDDING_BATCH_SIZE 调整。
+        self.batch_size = max(1, batch_size)
         self._client = OpenAIEmbeddings(
-            base_url=base_url, api_key=api_key, model=model, dimensions=dim, check_embedding_ctx_length=False
+            base_url=base_url, api_key=api_key, model=model, dimensions=dim,
+            check_embedding_ctx_length=False, chunk_size=self.batch_size,
         )
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
-        return await self._client.aembed_documents(texts)
+        out: list[list[float]] = []
+        for i in range(0, len(texts), self.batch_size):
+            out.extend(await self._client.aembed_documents(texts[i:i + self.batch_size]))
+        return out
 
 
 def build_embedder(settings) -> Embedder:
     if settings.embedding_api_key:
         return OpenAICompatEmbedder(
-            settings.embedding_base_url, settings.embedding_api_key, settings.embedding_model, settings.embedding_dim
+            settings.embedding_base_url, settings.embedding_api_key, settings.embedding_model, settings.embedding_dim,
+            settings.embedding_batch_size,
         )
     return HashEmbedder(settings.embedding_dim)
 

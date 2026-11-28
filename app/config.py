@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     embedding_api_key: str = ""
     embedding_model: str = "text-embedding-v3"
     embedding_dim: int = 512
+    embedding_batch_size: int = 10  # 单次请求最多几条文本，百炼上限是 10
 
     meta_path: str = "meta/meta.yaml"
     # 召回参数
