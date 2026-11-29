@@ -1,0 +1,414 @@
+{
+ "meta": {
+  "tag": "v2-retry2",
+  "total": 40,
+  "executable_rate": 1.0,
+  "accuracy": 0.775,
+  "corrections_triggered": 0,
+  "clarify_count": 2,
+  "avg_seconds": 5.70725
+ },
+ "commit": "a0128ce",
+ "cases": [
+  {
+   "id": 1,
+   "q": "2026 年一共有多少笔已支付订单",
+   "sql": "SELECT COUNT(*) AS 订单数量 FROM fact_order WHERE status = '已支付' AND STRFTIME('%Y', order_date) = '2026' LIMIT 200",
+   "gold": "SELECT COUNT(*) FROM fact_order WHERE status = '已支付'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.03,
+   "error": null
+  },
+  {
+   "id": 2,
+   "q": "2026 年的 GMV 是多少",
+   "sql": "SELECT SUM(amount) AS \"GMV\" FROM fact_order WHERE status = '已支付' AND STRFTIME('%Y', order_date) = '2026' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(amount), 2) FROM fact_order WHERE status = '已支付'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 4.66,
+   "error": null
+  },
+  {
+   "id": 3,
+   "q": "各大区的 GMV 分别是多少",
+   "sql": "SELECT du.region AS 大区, SUM(fo.amount) AS GMV FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' GROUP BY du.region LIMIT 200",
+   "gold": "SELECT u.region, ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.region",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.21,
+   "error": null
+  },
+  {
+   "id": 4,
+   "q": "各城市的订单量",
+   "sql": "SELECT du.city AS 城市, COUNT(fo.order_id) AS 订单量 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id GROUP BY du.city LIMIT 200",
+   "gold": "SELECT u.city, COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.city",
+   "correct": false,
+   "clarified": false,
+   "seconds": 4.65,
+   "error": null
+  },
+  {
+   "id": 5,
+   "q": "2026 年 10 月的 GMV",
+   "sql": "SELECT SUM(amount) AS \"GMV\" FROM fact_order WHERE order_date >= '2026-10-01' AND order_date <= '2026-10-31' AND status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(amount), 2) FROM fact_order WHERE status = '已支付' AND order_date >= '2026-10-01' AND order_date < '2026-11-01'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.06,
+   "error": null
+  },
+  {
+   "id": 6,
+   "q": "2026 年 10 月北京的 GMV 是多少",
+   "sql": "SELECT SUM(t1.amount) AS \"GMV\" FROM fact_order AS t1 JOIN dim_user AS t2 ON t1.user_id = t2.user_id WHERE t1.order_date >= '2026-10-01' AND t1.order_date <= '2026-10-31' AND t2.city = '北京' AND t1.status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '北京' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.94,
+   "error": null
+  },
+  {
+   "id": 7,
+   "q": "华南大区 2026 年 10 月的 GMV",
+   "sql": "SELECT SUM(t1.amount) AS \"GMV\" FROM fact_order AS t1 JOIN dim_user AS t2 ON t1.user_id = t2.user_id WHERE t1.order_date >= '2026-10-01' AND t1.order_date <= '2026-10-31' AND t2.region = '华南' AND t1.status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.region = '华南' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.73,
+   "error": null
+  },
+  {
+   "id": 8,
+   "q": "各品类的 GMV",
+   "sql": "SELECT dp.category AS 品类, SUM(fo.amount) AS GMV FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' GROUP BY dp.category LIMIT 200",
+   "gold": "SELECT p.category, ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category",
+   "correct": true,
+   "clarified": false,
+   "seconds": 4.73,
+   "error": null
+  },
+  {
+   "id": 9,
+   "q": "GMV 最高的品牌是哪个",
+   "sql": "SELECT d.brand AS 品牌 FROM dim_product AS d JOIN fact_order AS f ON d.product_id = f.product_id WHERE f.status = '已支付' GROUP BY d.brand ORDER BY SUM(f.amount) DESC LIMIT 1",
+   "gold": "SELECT p.brand FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand ORDER BY SUM(o.amount) DESC LIMIT 1",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.0,
+   "error": null
+  },
+  {
+   "id": 10,
+   "q": "2026 年每个月的 GMV",
+   "sql": "SELECT STRFTIME('%Y-%m', order_date) AS 月份, SUM(amount) AS GMV FROM fact_order WHERE status = '已支付' AND STRFTIME('%Y', order_date) = '2026' GROUP BY STRFTIME('%Y-%m', order_date) ORDER BY 月份 LIMIT 200",
+   "gold": "SELECT SUBSTR(order_date, 1, 7), ROUND(SUM(amount), 2) FROM fact_order WHERE status = '已支付' GROUP BY SUBSTR(order_date, 1, 7)",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.56,
+   "error": null
+  },
+  {
+   "id": 11,
+   "q": "客单价是多少",
+   "sql": "SELECT SUM(amount) * 1.0 / COUNT(order_id) AS 客单价 FROM fact_order WHERE status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(amount) / COUNT(order_id), 2) FROM fact_order WHERE status = '已支付'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.15,
+   "error": null
+  },
+  {
+   "id": 12,
+   "q": "各大区的客单价",
+   "sql": "SELECT du.region AS 大区, SUM(fo.amount) / COUNT(fo.order_id) AS 客单价 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' GROUP BY du.region LIMIT 200",
+   "gold": "SELECT u.region, ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.region",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.54,
+   "error": null
+  },
+  {
+   "id": 13,
+   "q": "整体退款率是多少",
+   "sql": "SELECT CAST(SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) AS REAL) / COUNT(order_id) AS \"整体退款率\" FROM fact_order LIMIT 200",
+   "gold": "SELECT ROUND(1.0 * SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) / COUNT(order_id), 4) FROM fact_order",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.53,
+   "error": null
+  },
+  {
+   "id": 14,
+   "q": "各品类的退款率",
+   "sql": "SELECT dp.category AS 品类, CAST(SUM(CASE WHEN fo.status = '已退款' THEN 1 ELSE 0 END) AS REAL) / COUNT(fo.order_id) AS 退款率 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id GROUP BY dp.category LIMIT 200",
+   "gold": "SELECT p.category, ROUND(1.0 * SUM(CASE WHEN o.status = '已退款' THEN 1 ELSE 0 END) / COUNT(o.order_id), 4) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id GROUP BY p.category",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.29,
+   "error": null
+  },
+  {
+   "id": 15,
+   "q": "已取消的订单有多少笔",
+   "sql": "SELECT COUNT(order_id) AS 已取消的订单数 FROM fact_order WHERE status = '已取消' LIMIT 200",
+   "gold": "SELECT COUNT(*) FROM fact_order WHERE status = '已取消'",
+   "correct": true,
+   "clarified": true,
+   "seconds": 7.57,
+   "error": null
+  },
+  {
+   "id": 16,
+   "q": "已支付订单里销量最高的商品是哪个",
+   "sql": "SELECT dp.product_name AS 商品名称 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' GROUP BY dp.product_name ORDER BY SUM(fo.quantity) DESC LIMIT 1",
+   "gold": "SELECT p.product_name FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.product_name ORDER BY SUM(o.quantity) DESC LIMIT 1",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.15,
+   "error": null
+  },
+  {
+   "id": 17,
+   "q": "苹果品牌的 GMV",
+   "sql": "SELECT SUM(t2.amount) AS \"GMV\" FROM dim_product AS t1 JOIN fact_order AS t2 ON t1.product_id = t2.product_id WHERE t1.brand = '苹果' AND t2.status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.brand = '苹果'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 4.72,
+   "error": null
+  },
+  {
+   "id": 18,
+   "q": "手机品类 2026 年第三季度的 GMV",
+   "sql": "SELECT SUM(t2.amount) AS \"GMV\" FROM dim_product AS t1 JOIN fact_order AS t2 ON t1.product_id = t2.product_id WHERE t1.category = '手机' AND t2.order_date BETWEEN '2026-07-01' AND '2026-09-30' AND t2.status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '手机' AND o.order_date >= '2026-07-01' AND o.order_date < '2026-10-01'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.91,
+   "error": null
+  },
+  {
+   "id": 19,
+   "q": "男性和女性用户的 GMV 分别是多少",
+   "sql": "SELECT SUM(CASE WHEN u.gender = '男' THEN o.amount ELSE 0 END) AS 男性GMV, SUM(CASE WHEN u.gender = '女' THEN o.amount ELSE 0 END) AS 女性GMV FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' LIMIT 200",
+   "gold": "SELECT u.gender, ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.gender",
+   "correct": false,
+   "clarified": false,
+   "seconds": 6.66,
+   "error": null
+  },
+  {
+   "id": 20,
+   "q": "一共有多少用户",
+   "sql": "SELECT COUNT(*) AS 用户数量 FROM dim_user LIMIT 200",
+   "gold": "SELECT COUNT(*) FROM dim_user",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.15,
+   "error": null
+  },
+  {
+   "id": 21,
+   "q": "各城市分别有多少用户",
+   "sql": "SELECT city AS 城市, COUNT(user_id) AS 用户数 FROM dim_user GROUP BY city LIMIT 200",
+   "gold": "SELECT city, COUNT(*) FROM dim_user GROUP BY city",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.35,
+   "error": null
+  },
+  {
+   "id": 22,
+   "q": "2025 年注册的用户有多少",
+   "sql": "SELECT COUNT(*) AS 用户数量 FROM dim_user WHERE STRFTIME('%Y', register_date) = '2025' LIMIT 200",
+   "gold": "SELECT COUNT(*) FROM dim_user WHERE register_date >= '2025-01-01' AND register_date < '2026-01-01'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.17,
+   "error": null
+  },
+  {
+   "id": 23,
+   "q": "有多少用户下过单（不论订单状态）",
+   "sql": "SELECT COUNT(DISTINCT user_id) AS 用户数 FROM fact_order LIMIT 200",
+   "gold": "SELECT COUNT(DISTINCT user_id) FROM fact_order",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.36,
+   "error": null
+  },
+  {
+   "id": 24,
+   "q": "有多少用户成功购买过华为 Mate 70",
+   "sql": "SELECT COUNT(fact_order.order_id) AS 用户数 FROM fact_order JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_product.brand = '华为' AND dim_product.product_name = '华为 Mate 70' AND fact_order.status = '已支付' LIMIT 200",
+   "gold": "SELECT COUNT(DISTINCT o.user_id) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.product_name = '华为 Mate 70'",
+   "correct": false,
+   "clarified": false,
+   "seconds": 6.53,
+   "error": null
+  },
+  {
+   "id": 25,
+   "q": "银川用户的订单量",
+   "sql": "SELECT COUNT(*) AS 订单量 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE du.city = '银川' LIMIT 200",
+   "gold": "SELECT COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '银川'",
+   "correct": false,
+   "clarified": false,
+   "seconds": 4.69,
+   "error": null
+  },
+  {
+   "id": 26,
+   "q": "已支付订单中每个品类卖了多少件",
+   "sql": "SELECT dp.category AS 品类, SUM(fo.quantity) AS 销售件数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' GROUP BY dp.category LIMIT 200",
+   "gold": "SELECT p.category, SUM(o.quantity) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.8,
+   "error": null
+  },
+  {
+   "id": 27,
+   "q": "标价最高的商品是哪个",
+   "sql": "SELECT product_name AS 商品名称 FROM dim_product ORDER BY price DESC LIMIT 1",
+   "gold": "SELECT product_name FROM dim_product ORDER BY price DESC LIMIT 1",
+   "correct": true,
+   "clarified": true,
+   "seconds": 7.92,
+   "error": null
+  },
+  {
+   "id": 28,
+   "q": "标价超过 5000 元的商品有哪些",
+   "sql": "SELECT product_name AS 商品名称, brand AS 品牌, category AS 品类, price AS 标价 FROM dim_product WHERE price > 5000 LIMIT 200",
+   "gold": "SELECT product_name FROM dim_product WHERE price > 5000",
+   "correct": false,
+   "clarified": false,
+   "seconds": 5.54,
+   "error": null
+  },
+  {
+   "id": 29,
+   "q": "2026 年 11 月的订单量",
+   "sql": "SELECT COUNT(*) AS 订单量 FROM fact_order WHERE order_date >= '2026-11-01' AND order_date <= '2026-11-30' LIMIT 200",
+   "gold": "SELECT COUNT(*) FROM fact_order WHERE status = '已支付' AND order_date >= '2026-11-01' AND order_date < '2026-12-01'",
+   "correct": false,
+   "clarified": false,
+   "seconds": 5.85,
+   "error": null
+  },
+  {
+   "id": 30,
+   "q": "GMV 排名前 3 的城市",
+   "sql": "SELECT city AS 城市, SUM(fact_order.amount) AS GMV FROM fact_order JOIN dim_user ON fact_order.user_id = dim_user.user_id WHERE fact_order.status = '已支付' GROUP BY city ORDER BY GMV DESC LIMIT 3",
+   "gold": "SELECT u.city FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.city ORDER BY SUM(o.amount) DESC LIMIT 3",
+   "correct": false,
+   "clarified": false,
+   "seconds": 4.95,
+   "error": null
+  },
+  {
+   "id": 31,
+   "q": "每个大区的退款订单数",
+   "sql": "SELECT du.region AS 大区, COUNT(fo.order_id) AS 退款订单数 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已退款' GROUP BY du.region LIMIT 200",
+   "gold": "SELECT u.region, COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已退款' GROUP BY u.region",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.55,
+   "error": null
+  },
+  {
+   "id": 32,
+   "q": "已支付订单平均每单买几件",
+   "sql": "SELECT AVG(quantity) AS 已支付订单平均每单买几件 FROM fact_order WHERE status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(AVG(quantity), 2) FROM fact_order WHERE status = '已支付'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.26,
+   "error": null
+  },
+  {
+   "id": 33,
+   "q": "所有订单的下单金额合计（含退款和取消）",
+   "sql": "SELECT SUM(amount) AS 下单金额合计 FROM fact_order LIMIT 200",
+   "gold": "SELECT ROUND(SUM(amount), 2) FROM fact_order",
+   "correct": true,
+   "clarified": false,
+   "seconds": 4.76,
+   "error": null
+  },
+  {
+   "id": 34,
+   "q": "各品牌的订单量",
+   "sql": "SELECT p.brand AS 品牌, COUNT(o.order_id) AS 订单量 FROM dim_product AS p JOIN fact_order AS o ON p.product_id = o.product_id GROUP BY p.brand LIMIT 200",
+   "gold": "SELECT p.brand, COUNT(*) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand",
+   "correct": false,
+   "clarified": false,
+   "seconds": 4.54,
+   "error": null
+  },
+  {
+   "id": 35,
+   "q": "华东大区手机品类的 GMV",
+   "sql": "SELECT SUM(t1.amount) AS \"GMV\" FROM fact_order AS t1 JOIN dim_product AS t2 ON t1.product_id = t2.product_id JOIN dim_user AS t3 ON t1.user_id = t3.user_id WHERE t2.category = '手机' AND t3.region = '华东' AND t1.status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND u.region = '华东' AND p.category = '手机'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.06,
+   "error": null
+  },
+  {
+   "id": 36,
+   "q": "单笔金额最高的已支付订单金额是多少",
+   "sql": "SELECT MAX(amount) AS \"单笔金额最高的已支付订单金额\" FROM fact_order WHERE status = '已支付' LIMIT 200",
+   "gold": "SELECT MAX(amount) FROM fact_order WHERE status = '已支付'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.25,
+   "error": null
+  },
+  {
+   "id": 37,
+   "q": "成都用户 2026 年上半年的 GMV",
+   "sql": "SELECT SUM(t2.amount) AS \"GMV\" FROM dim_user AS t1 JOIN fact_order AS t2 ON t1.user_id = t2.user_id WHERE t1.city = '成都' AND t2.order_date >= '2026-01-01' AND t2.order_date <= '2026-06-30' AND t2.status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '成都' AND o.order_date >= '2026-01-01' AND o.order_date < '2026-07-01'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 6.08,
+   "error": null
+  },
+  {
+   "id": 38,
+   "q": "西北大区有多少用户",
+   "sql": "SELECT COUNT(*) AS 用户数 FROM dim_user WHERE region = '西北' LIMIT 200",
+   "gold": "SELECT COUNT(*) FROM dim_user WHERE region = '西北'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.56,
+   "error": null
+  },
+  {
+   "id": 39,
+   "q": "电脑品类的客单价",
+   "sql": "SELECT SUM(t2.amount) * 1.0 / COUNT(t2.order_id) AS 客单价 FROM dim_product AS t1 JOIN fact_order AS t2 ON t1.product_id = t2.product_id WHERE t1.category = '电脑' AND t2.status = '已支付' LIMIT 200",
+   "gold": "SELECT ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '电脑'",
+   "correct": true,
+   "clarified": false,
+   "seconds": 5.74,
+   "error": null
+  },
+  {
+   "id": 40,
+   "q": "2026 年每个月的退款订单数",
+   "sql": "SELECT STRFTIME('%m', order_date) AS 月份, COUNT(*) AS 退款订单数 FROM fact_order WHERE status = '已退款' AND STRFTIME('%Y', order_date) = '2026' GROUP BY STRFTIME('%m', order_date) ORDER BY 月份 LIMIT 200",
+   "gold": "SELECT SUBSTR(order_date, 1, 7), COUNT(*) FROM fact_order WHERE status = '已退款' GROUP BY SUBSTR(order_date, 1, 7)",
+   "correct": false,
+   "clarified": false,
+   "seconds": 6.09,
+   "error": null
+  }
+ ]
+}
