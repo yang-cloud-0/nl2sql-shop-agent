@@ -2,7 +2,7 @@
 
 用自然语言问电商经营数据，例如"华南大区 10 月的 GMV 是多少"，Agent 生成 SQL、执行，并通过 SSE 把每一步进度推给前端。
 
-参照课程项目 shopkeeper-agent 的整体设计独立实现，核心思路是：**先召回元数据，再生成 SQL**。在此基础上做了 6 处改造：修复进度误写、加纠错回边、加只读防护、支持多轮追问与口径反问、封装 MCP Server、自建评测集。
+参照课程项目 shopkeeper-agent 的整体设计独立实现，核心思路是：**先召回元数据，再生成 SQL**。在此基础上做了 7 处改造：修复进度误写、加纠错回边、加只读防护、支持多轮追问与口径反问、封装 MCP Server、自建评测集，以及根据评测错因新增的**指标口径检查**。
 
 ## 要解决的问题
 
@@ -21,7 +21,7 @@
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                          # 31 个单元测试，不需要数据库、向量库和模型
+pytest -q                          # 38 个单元测试，不需要数据库、向量库和模型
 
 docker compose up -d               # MySQL 8 + Qdrant + Elasticsearch
 cp .env.example .env               # 填 LLM_API_KEY（任意 OpenAI 兼容端点）
@@ -113,7 +113,7 @@ python -m app.mcp_server           # 以 stdio 方式启动 MCP Server
 
 ## 测试与评测
 
-**单元测试（31 个，`pytest -q`）**：用 SQLite 内存库、Qdrant `:memory:`、内存版取值检索和按任务路由的假模型（`tests/fakes.py`），覆盖三路召回、裁剪、纠错回边、上限、只读防护、多轮、反问、SSE 接口、MCP 协议和评测判分。
+**单元测试（38 个，`pytest -q`）**：用 SQLite 内存库、Qdrant `:memory:`、内存版取值检索和按任务路由的假模型（`tests/fakes.py`），覆盖三路召回、裁剪、纠错回边、上限、只读防护、多轮、反问、SSE 接口、MCP 协议和评测判分。
 
 **集成测试（1 个，`INTEGRATION=1`）**：在 docker compose 起的真实 MySQL、Qdrant、ES 上跑。已实测通过，建库写入 18 个字段、5 个指标、43 个取值；40 条标准 SQL 用只读账号全部能执行；用只读账号执行 DELETE 被数据库拒绝（ERROR 1142）。
 
@@ -141,6 +141,21 @@ python -m app.mcp_server           # 以 stdio 方式启动 MCP Server
 前两类是真正的业务口径错误，共 5 题。下一步最值得做的是在 SQL 生成后加一个**指标条件检查**：问题命中了某个指标，就检查生成的 SQL 是否包含它的 `condition`，缺了就走纠错回边。第三类说明判分规则偏严，可以改成“只比较标准答案里有的列”，但这会让分数变好看，所以先保持严格判分，如实列出。
 
 > 这里的数字只填脚本实际跑出来的结果，不手填、不估算。
+
+## 改造 7：指标口径检查（根据评测错因做的改进）
+
+v2 评测的 9 道错题里，有 4 道（#4、#25、#29、#34）SQL 都能执行，错在漏了“订单量只算已支付订单”这个口径条件。数据库不会报错，EXPLAIN 也查不出来，所以前面的校验都拦不住。
+
+做法（`app/agent/metric_check.py`）：SQL 通过只读防护和 EXPLAIN 之后，再用 sqlglot 检查本次涉及的指标，其 `condition`（如 `fact_order.status = '已支付'`）在 SQL 里有没有出现。WHERE、CASE WHEN、ON 里出现都算，忽略表别名。漏了就作为校验错误交给纠错节点，复用已有的回边和重试上限。
+
+两个刻意的取舍：
+
+- **尊重用户的明确意图**：SQL 里已经写了 `status = '已退款'`，说明用户问的就是退款订单，这时不强加“已支付”。
+- **只检查简单的等值 / IN 条件**：更复杂的条件不检查，宁可漏检，也不误判正确的 SQL（误判会把对的答案送去“纠错”，反而改坏）。
+
+**离线验证**（不调用模型，`python -m scripts.replay_metric_check`）：把检查器套在 v2 评测里模型真实生成的 40 条 SQL 上回放，**4 道漏口径的错题全部拦下，31 道判对的题零误报**（已写成回归测试）。回放时用“问题里出现指标名或别名”来近似线上的指标召回。
+
+**待做**：拦下之后纠错能不能改对，要用真实模型重跑评测才能确认：`python -m scripts.eval --tag v3-metric-check --local`，对照组加 `--no-metric-check`。结果出来前不写提升了多少。
 
 ## 分阶段提交与学习笔记
 
