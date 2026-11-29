@@ -14,6 +14,7 @@ def test_parse_condition():
     assert parse_condition("status IN ('已支付', '已发货')") == ("status", {"已支付", "已发货"})
     assert parse_condition("") is None
     assert parse_condition("a = 1 OR b = 2") is None  # 复杂条件不检查，宁可漏检不误判
+    assert parse_condition("NOT (status = '已支付')") is None
 
 
 def test_detects_missing_condition():
@@ -32,6 +33,15 @@ def test_condition_with_alias_or_in_case_counts_as_present():
 def test_explicit_other_value_is_respected():
     # 用户问“退款订单有多少”，SQL 明确筛选已退款，不能被强行改成已支付
     assert missing_conditions("SELECT COUNT(*) FROM fact_order WHERE status = '已退款'", [ORDERS]) == []
+
+
+def test_bare_projection_and_negation_do_not_satisfy_condition():
+    assert missing_conditions("SELECT status = '已支付', COUNT(*) FROM fact_order GROUP BY status", [ORDERS])
+    assert missing_conditions("SELECT COUNT(*) FROM fact_order WHERE status NOT IN ('已支付')", [ORDERS])
+    assert missing_conditions(
+        "SELECT COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id AND o.status = '已支付'",
+        [ORDERS],
+    ) == []
 
 
 def test_metric_without_condition_is_skipped():

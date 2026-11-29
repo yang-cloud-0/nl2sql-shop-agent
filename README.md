@@ -21,7 +21,7 @@
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                          # 39 个单元测试，不需要数据库、向量库和模型
+pytest -q                          # 40 个离线测试，无需启动外部服务
 
 docker compose up -d               # MySQL 8 + Qdrant + Elasticsearch
 cp .env.example .env               # 填 LLM_API_KEY（任意 OpenAI 兼容端点）
@@ -113,7 +113,7 @@ python -m app.mcp_server           # 以 stdio 方式启动 MCP Server
 
 ## 测试与评测
 
-**单元测试（39 个，`pytest -q`）**：用 SQLite 内存库、Qdrant `:memory:`、内存版取值检索和按任务路由的假模型（`tests/fakes.py`），覆盖三路召回、裁剪、纠错回边、上限、只读防护、多轮、反问、SSE 接口、MCP 协议和评测判分。
+**离线测试（40 个，`pytest -q`）**：用 SQLite 内存库、Qdrant `:memory:`、内存版取值检索和按任务路由的假模型（`tests/fakes.py`），覆盖三路召回、裁剪、纠错回边、上限、只读防护、多轮、反问、SSE 接口、MCP 协议和评测判分。
 
 **集成测试（1 个，`INTEGRATION=1`）**：在 docker compose 起的真实 MySQL、Qdrant、ES 上跑。已实测通过，建库写入 18 个字段、5 个指标、43 个取值；40 条标准 SQL 用只读账号全部能执行；用只读账号执行 DELETE 被数据库拒绝（ERROR 1142）。
 
@@ -155,7 +155,9 @@ v2 评测的 9 道错题里，有 4 道（#4、#25、#29、#34）SQL 都能执�
 
 **离线验证**（不调用模型，`python -m scripts.replay_metric_check`）：把检查器套在 v2 评测里模型真实生成的 40 条 SQL 上回放，**4 道漏口径的错题全部拦下，31 道判对的题零误报**（已写成回归测试）。回放时用“问题里出现指标名或别名”来近似线上的指标召回。
 
-**待做**：拦下之后纠错能不能改对，要用真实模型重跑评测才能确认：`python -m scripts.eval --tag v3-metric-check --local`，对照组加 `--no-metric-check`。结果出来前不写提升了多少。
+本轮补充了判断条件位置的回归测试。单独展示在 SELECT 列里的比较表达式，以及 `NOT IN` 等否定条件，都不能作为已应用指标条件的证据。重跑 v2 的 40 条 SQL 离线回放，仍拦下 4 道漏口径题，31 道正确题 0 误报。
+
+**真实模型评测待验证**。先加 `--limit 1` 验证配置，再运行 `python -m scripts.eval --tag v3-metric-check --local`。对照组用不同标签并加 `--no-metric-check`，其余参数保持一致。脚本在建索引前检查密钥格式，报告会记录模型、口径检查开关、重试上限与运行模式，便于核对两组结果。
 
 ## 分阶段提交与学习笔记
 

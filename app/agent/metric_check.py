@@ -29,16 +29,35 @@ def _literal(node: exp.Expression) -> str | None:
     return str(node.this) if isinstance(node, exp.Literal) else None
 
 
-def _predicates(tree: exp.Expression) -> dict[str, set[str]]:
+def _is_filter(node: exp.Expression) -> bool:
+    """只认可 WHERE、JOIN ON 和 CASE WHEN 中的正向条件。"""
+    while (parent := node.parent) is not None:
+        if isinstance(parent, (exp.Not, exp.Select)):
+            return False
+        if isinstance(parent, exp.Where):
+            return True
+        if isinstance(parent, exp.Join):
+            return node.arg_key == "on"
+        if isinstance(parent, exp.If):
+            return node.arg_key == "this" and isinstance(parent.parent, exp.Case)
+        node = parent
+    return False
+
+
+def _predicates(tree: exp.Expression, *, filters_only: bool = False) -> dict[str, set[str]]:
     """收集树里所有 “字段 = 常量” / “字段 IN (常量...)”：字段名 → 出现过的取值。"""
     found: dict[str, set[str]] = {}
     for eq in tree.find_all(exp.EQ):
+        if filters_only and not _is_filter(eq):
+            continue
         col, val = _column_name(eq.left), _literal(eq.right)
         if col is None:  # 也可能写成 '已支付' = status
             col, val = _column_name(eq.right), _literal(eq.left)
         if col and val is not None:
             found.setdefault(col, set()).add(val)
     for node in tree.find_all(exp.In):
+        if filters_only and not _is_filter(node):
+            continue
         col = _column_name(node.this)
         vals = {v for v in (_literal(e) for e in node.expressions) if v is not None}
         if col and vals:
@@ -51,11 +70,13 @@ def parse_condition(condition: str, dialect: str = "mysql") -> tuple[str, set[st
     if not condition or not condition.strip():
         return None
     try:
-        node = sqlglot.parse_one(condition, read=dialect)
+        node = sqlglot.parse_one(condition, read=dialect).unnest()
     except sqlglot.errors.ParseError:
         return None
+    if not isinstance(node, (exp.EQ, exp.In)):
+        return None
     preds = _predicates(node)
-    if len(preds) != 1 or isinstance(node, (exp.Or, exp.And)):
+    if len(preds) != 1:
         return None
     (col, vals), = preds.items()
     return col, vals
@@ -67,7 +88,7 @@ def missing_conditions(sql: str, metric_infos: list[dict], dialect: str = "mysql
         tree = sqlglot.parse_one(sql, read=dialect)
     except sqlglot.errors.ParseError:
         return []  # 语法问题交给前面的校验，这里不重复报错
-    preds = _predicates(tree)
+    preds = _predicates(tree, filters_only=True)
     problems = []
     for m in metric_infos:
         parsed = parse_condition(m.get("condition", ""), dialect)
