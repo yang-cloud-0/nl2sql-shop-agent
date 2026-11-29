@@ -35,6 +35,8 @@ python -m app.mcp_server           # 以 stdio 方式启动 MCP Server
 
 示例数据（`app/sample_db.py`）是用固定随机种子生成的虚构数据：60 个用户、11 个商品、800 笔订单，时间范围是 2026-01-01 到 2026-11-20。
 
+本机只运行应用、依赖服务放远端的做法见[远端开发与联调](docs/remote-development.md)。
+
 ## 架构
 
 ```
