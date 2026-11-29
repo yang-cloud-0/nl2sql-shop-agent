@@ -21,7 +21,7 @@
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                          # 38 个单元测试，不需要数据库、向量库和模型
+pytest -q                          # 39 个单元测试，不需要数据库、向量库和模型
 
 docker compose up -d               # MySQL 8 + Qdrant + Elasticsearch
 cp .env.example .env               # 填 LLM_API_KEY（任意 OpenAI 兼容端点）
@@ -113,7 +113,7 @@ python -m app.mcp_server           # 以 stdio 方式启动 MCP Server
 
 ## 测试与评测
 
-**单元测试（38 个，`pytest -q`）**：用 SQLite 内存库、Qdrant `:memory:`、内存版取值检索和按任务路由的假模型（`tests/fakes.py`），覆盖三路召回、裁剪、纠错回边、上限、只读防护、多轮、反问、SSE 接口、MCP 协议和评测判分。
+**单元测试（39 个，`pytest -q`）**：用 SQLite 内存库、Qdrant `:memory:`、内存版取值检索和按任务路由的假模型（`tests/fakes.py`），覆盖三路召回、裁剪、纠错回边、上限、只读防护、多轮、反问、SSE 接口、MCP 协议和评测判分。
 
 **集成测试（1 个，`INTEGRATION=1`）**：在 docker compose 起的真实 MySQL、Qdrant、ES 上跑。已实测通过，建库写入 18 个字段、5 个指标、43 个取值；40 条标准 SQL 用只读账号全部能执行；用只读账号执行 DELETE 被数据库拒绝（ERROR 1142）。
 
