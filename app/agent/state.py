@@ -35,6 +35,7 @@ class QueryState(TypedDict, total=False):
     error: str | None
     retries: int  # 已经纠错的次数，校验回边靠它限制上限
     blocked: bool  # 触发只读防护：不进纠错循环，直接拒绝
+    metric_issue: bool  # 最近一次校验失败是因为漏了指标口径条件
     result: dict[str, Any]
 
 

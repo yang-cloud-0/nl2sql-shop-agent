@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     value_top_k: int = 5
     # 纠错最多重试次数（校验回边上限）
     max_sql_retries: int = 2
+    # 校验时检查指标口径条件是否带上（漏了就走纠错）；评测对照时可以关掉
+    check_metric_conditions: bool = True
     # 未写 LIMIT 时自动追加的行数上限
     default_limit: int = 200
 

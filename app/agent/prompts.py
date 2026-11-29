@@ -60,7 +60,7 @@ GENERATE_SQL = """【任务：生成SQL】
 4. 只输出 SQL，不要解释。"""
 
 CORRECT_SQL = """【任务：纠正SQL】
-下面这条 {dialect} SQL 在数据库预检时报错，请修正。
+下面这条 {dialect} SQL 没有通过校验（数据库预检报错，或漏了指标口径的过滤条件），请修正。
 
 用户问题：{question}
 

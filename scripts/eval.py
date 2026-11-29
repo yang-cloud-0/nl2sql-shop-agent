@@ -2,7 +2,7 @@
 
 需要真实大模型（.env 里的 LLM_API_KEY）和已建好的索引。
 结果写到 eval/results/<tag>.json，并打印一行 Markdown 表格，可直接粘进 README。
-用 --max-retries 0 可以对比"没有纠错回边"时的效果。
+用 --max-retries 0 可以对比"没有纠错回边"时的效果；--no-metric-check 对比"没有指标口径检查"时的效果。
 加 --local 不需要 Docker：SQLite + Qdrant 内存模式 + 内存取值检索（数据相同），只需要 .env 里的模型配置。
 """
 import argparse
@@ -20,6 +20,7 @@ async def main() -> None:
     parser.add_argument("--max-retries", type=int, default=None)
     parser.add_argument("--limit", type=int, default=None, help="只跑前 N 题，调试用")
     parser.add_argument("--local", action="store_true", help="不连 Docker 依赖，用本地内存实现")
+    parser.add_argument("--no-metric-check", action="store_true", help="关闭指标口径检查，做对照实验")
     args = parser.parse_args()
 
     if args.local:
@@ -28,6 +29,8 @@ async def main() -> None:
         ctx = await local_context()
     else:
         ctx = await default_context()
+    if args.no_metric_check:
+        ctx.settings.check_metric_conditions = False
     cases = load_cases()[: args.limit]
     report = await evaluate(ctx, cases, args.tag, args.max_retries)
     out = Path("eval/results") / f"{args.tag}.json"

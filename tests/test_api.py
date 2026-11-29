@@ -7,6 +7,9 @@ from app.main import create_app
 from .conftest import make_context
 from .fakes import RoutingFakeLLM, script
 
+# 用户选了 GMV，SQL 必须带上 GMV 的口径条件，否则会被指标口径检查判为口径错误
+GMV_SQL = "SELECT ROUND(SUM(amount), 2) AS GMV FROM fact_order WHERE status = '已支付'"
+
 
 def parse_sse(text: str) -> list[tuple[str, dict]]:
     out = []
@@ -44,7 +47,7 @@ async def test_sse_error_event_when_model_crashes(knowledge, engine):
 
 async def test_sse_clarify_then_answer_in_same_session(knowledge, engine):
     clarify = '{"selected": [], "clarify": {"question": "销售额按哪个口径？", "options": ["GMV", "下单金额"]}}'
-    llm = RoutingFakeLLM(script=script(**{"关键词扩展": ['["销售额"]'], "筛选指标": [clarify]}))
+    llm = RoutingFakeLLM(script=script(**{"关键词扩展": ['["销售额"]'], "筛选指标": [clarify], "生成SQL": [GMV_SQL]}))
 
     async def factory():
         return make_context(knowledge, engine, llm)

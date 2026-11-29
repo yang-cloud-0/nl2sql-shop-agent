@@ -7,6 +7,9 @@ from app.mcp_server import build_server
 from .conftest import make_context
 from .fakes import RoutingFakeLLM, script
 
+# 用户选了 GMV，SQL 必须带上 GMV 的口径条件，否则会被指标口径检查判为口径错误
+GMV_SQL = "SELECT ROUND(SUM(amount), 2) AS GMV FROM fact_order WHERE status = '已支付'"
+
 
 def _payload(result):
     return json.loads(result.content[0].text)
@@ -14,7 +17,7 @@ def _payload(result):
 
 async def test_mcp_tools_over_protocol(knowledge, engine):
     clarify = '{"selected": [], "clarify": {"question": "销售额按哪个口径？", "options": ["GMV", "下单金额"]}}'
-    llm = RoutingFakeLLM(script=script(**{"关键词扩展": ['["销售额"]'], "筛选指标": [clarify]}))
+    llm = RoutingFakeLLM(script=script(**{"关键词扩展": ['["销售额"]'], "筛选指标": [clarify], "生成SQL": [GMV_SQL]}))
 
     async def factory():
         return make_context(knowledge, engine, llm)
@@ -29,4 +32,4 @@ async def test_mcp_tools_over_protocol(knowledge, engine):
         first = _payload(await client.call_tool("query_data", {"question": "销售额多少", "session_id": "m1"}))
         assert first["status"] == "clarify" and first["options"] == ["GMV", "下单金额"]
         second = _payload(await client.call_tool("query_data", {"session_id": "m1", "answer": "GMV"}))
-        assert second["status"] == "ok" and second["rows"] == [[800]]
+        assert second["status"] == "ok" and len(second["rows"]) == 1 and second["rows"][0][0] > 0

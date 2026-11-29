@@ -8,6 +8,7 @@ from langgraph.types import interrupt
 from ..db import explain, run_query
 from ..llm import ask_json, ask_text
 from .guard import UnsafeSQLError, enforce_readonly
+from .metric_check import missing_conditions
 from . import prompts
 from .progress import emit
 from .state import Context, QueryState
@@ -310,8 +311,18 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
             msg = f"已纠错 {retries} 次仍未通过校验：{msg}"
         emit("validate_sql", "error", msg)
         return {"error": msg}
+    # 第三步：指标口径检查。前两步只能发现“SQL 写不对”，发现不了“SQL 能跑但口径算错”
+    if ctx.settings.check_metric_conditions:
+        problems = missing_conditions(safe_sql, state.get("metric_infos", []), dialect)
+        if problems:
+            msg = "；".join(problems)
+            retries, limit = state.get("retries", 0), ctx.settings.max_sql_retries
+            if retries >= limit:
+                msg = f"已纠错 {retries} 次仍未通过校验：{msg}"
+            emit("validate_sql", "error", msg)
+            return {"error": msg, "metric_issue": True}
     emit("validate_sql", "success")
-    return {"error": None, "sql": safe_sql}  # 执行的是补过 LIMIT 的版本
+    return {"error": None, "sql": safe_sql, "metric_issue": False}  # 执行的是补过 LIMIT 的版本
 
 
 async def correct_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
