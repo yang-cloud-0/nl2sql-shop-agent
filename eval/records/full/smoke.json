@@ -1,0 +1,44 @@
+{
+  "tag": "smoke",
+  "total": 3,
+  "executable_rate": 1.0,
+  "accuracy": 1.0,
+  "corrections_triggered": 0,
+  "clarify_count": 0,
+  "avg_seconds": 5.753333333333333,
+  "cases": [
+    {
+      "id": 1,
+      "question": "2026 年一共有多少笔已支付订单",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.71,
+      "sql": "SELECT COUNT(*) AS 订单数量 FROM fact_order WHERE status = '已支付' AND STRFTIME('%Y', order_date) = '2026' LIMIT 200",
+      "error": null
+    },
+    {
+      "id": 2,
+      "question": "2026 年的 GMV 是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.91,
+      "sql": "SELECT SUM(amount) AS \"GMV\" FROM fact_order WHERE status = '已支付' AND STRFTIME('%Y', order_date) = '2026' LIMIT 200",
+      "error": null
+    },
+    {
+      "id": 3,
+      "question": "各大区的 GMV 分别是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.64,
+      "sql": "SELECT du.region AS 大区, SUM(fo.amount) AS GMV FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' GROUP BY du.region LIMIT 200",
+      "error": null
+    }
+  ]
+}

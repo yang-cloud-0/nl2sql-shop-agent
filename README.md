@@ -117,7 +117,7 @@ python -m app.mcp_server           # 以 stdio 方式启动 MCP Server
 
 **集成测试（1 个，`INTEGRATION=1`）**：在 docker compose 起的真实 MySQL、Qdrant、ES 上跑。已实测通过，建库写入 18 个字段、5 个指标、43 个取值；40 条标准 SQL 用只读账号全部能执行；用只读账号执行 DELETE 被数据库拒绝（ERROR 1142）。
 
-**评测集（40 题，`eval/questions.yaml`）**：每题都有人工写的标准 SQL。判分方式是：候选 SQL 和标准 SQL 的结果行集合一致就算正确，忽略列名、列顺序和行顺序，数值容差 0.01。用 `--max-retries 0` 可以对比没有纠错回边时的效果。
+**评测集（40 题，`eval/questions.yaml`）**：每题都有人工写的标准 SQL。判分按归一化后的结果多重集合比较。逐题原始输出、具体判分规则和复现命令见[本地评测记录](eval/records/README.md)。
 
 **实测结果**（2026-11-28，本地模式 `--local`：SQLite + Qdrant 内存模式，数据与 MySQL 版相同；模型 qwen-plus，Embedding 百炼 text-embedding-v3；代码提交 a0128ce）：
 
