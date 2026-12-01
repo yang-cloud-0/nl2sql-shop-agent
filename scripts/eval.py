@@ -25,6 +25,7 @@ async def main() -> int:
     parser.add_argument("--tag", required=True)
     parser.add_argument("--max-retries", type=int, default=None)
     parser.add_argument("--questions", type=Path, default=Path("eval/questions.yaml"), help="指定独立题集文件")
+    parser.add_argument("--ordered-columns", action="store_true", help="按题目约定的列顺序比较结果")
     parser.add_argument("--limit", type=int, default=None, help="只跑前 N 题，调试用")
     parser.add_argument("--only", help="按逗号分隔题号，仅重跑指定用例")
     parser.add_argument("--local", action="store_true", help="不连 Docker 依赖，用本地内存实现")
@@ -33,6 +34,8 @@ async def main() -> int:
     if args.limit is not None and args.limit < 1:
         parser.error("--limit 必须大于 0")
     cases = load_cases(args.questions)
+    if (args.only or args.limit is not None) and any(case.get("session") for case in cases):
+        parser.error("含多轮会话的题集需要完整运行，避免省略会话前序轮次")
     if args.only:
         try:
             ids = {int(item) for item in args.only.split(",")}
@@ -59,7 +62,7 @@ async def main() -> int:
     try:
         if args.no_metric_check:
             ctx.settings.check_metric_conditions = False
-        report = await evaluate(ctx, cases, args.tag, args.max_retries, on_case=print_case)
+        report = await evaluate(ctx, cases, args.tag, args.max_retries, on_case=print_case, ordered_columns=args.ordered_columns)
         data = report_to_dict(report)
         data["valid"] = not any(case.execution_error for case in report.cases)
         data["settings"] = {
@@ -71,6 +74,7 @@ async def main() -> int:
             "embedding_dim": ctx.settings.embedding_dim,
             "llm_timeout": ctx.settings.llm_timeout,
             "questions": args.questions.as_posix(),
+            "ordered_columns": args.ordered_columns,
         }
     finally:
         ctx.settings.check_metric_conditions = original_metric_check

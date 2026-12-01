@@ -1,0 +1,147 @@
+# 独立评测。按文件顺序发问，同 session 的轮次共用会话，每题按指定的列顺序判分。
+- id: 301
+  category: mixed_count
+  question: 分别看华为 Mate 70 和 iPhone 17 的已支付订单。每个商品一行，三列依次是商品名、去重购买用户数、订单数。
+  gold_sql: >-
+    SELECT p.product_name, COUNT(DISTINCT o.user_id), COUNT(o.order_id)
+    FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+    WHERE o.status = '已支付' AND p.product_name IN ('华为 Mate 70', 'iPhone 17') GROUP BY p.product_name
+- id: 302
+  category: mixed_count
+  question: 银川用户在 2026 年 8 月到 10 月一共有多少笔订单、多少位独立下单用户？订单状态不限，两列依次为订单数、去重用户数。
+  gold_sql: >-
+    SELECT COUNT(o.order_id), COUNT(DISTINCT o.user_id)
+    FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id
+    WHERE u.city = '银川' AND o.order_date >= '2026-08-01' AND o.order_date < '2026-11-01'
+- id: 303
+  category: mixed_count
+  question: 合并统计 2026 年 9 月和 10 月，多少位用户下过已支付订单，共多少笔已支付订单？同一人跨月也只算一次，只返回一行，先用户数后订单数。
+  gold_sql: >-
+    SELECT COUNT(DISTINCT user_id), COUNT(order_id) FROM fact_order
+    WHERE status = '已支付' AND order_date >= '2026-09-01' AND order_date < '2026-11-01'
+- id: 304
+  category: mixed_count
+  question: 2026 年 1 月至 6 月，按商品品类统计已退款订单。三列依次返回品类、退款订单数、去重退款用户数。
+  gold_sql: >-
+    SELECT p.category, COUNT(o.order_id), COUNT(DISTINCT o.user_id)
+    FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+    WHERE o.status = '已退款' AND o.order_date >= '2026-01-01' AND o.order_date < '2026-07-01' GROUP BY p.category
+- id: 305
+  category: month_window
+  question: 从 2026 年 10 月 20 日到 11 月 10 日（首尾日期都包含），每个月有几笔已支付订单？按实际下单日期归月，返回年月（YYYY-MM）和订单数。
+  gold_sql: >-
+    SELECT SUBSTR(order_date, 1, 7), COUNT(*) FROM fact_order WHERE status = '已支付'
+    AND order_date >= '2026-10-20' AND order_date < '2026-11-11' GROUP BY SUBSTR(order_date, 1, 7)
+- id: 306
+  category: month_window
+  question: 逐月列出 2025 年 12 月到 2026 年 2 月的已支付订单数，即使某个月没有订单也要保留该月并填 0。两列是年月（YYYY-MM）、订单数。
+  gold_sql: >-
+    WITH months AS (SELECT '2025-12' AS month UNION ALL SELECT '2026-01' UNION ALL SELECT '2026-02')
+    SELECT m.month, COUNT(o.order_id) FROM months m LEFT JOIN fact_order o
+    ON SUBSTR(o.order_date, 1, 7) = m.month AND o.status = '已支付' GROUP BY m.month
+- id: 307
+  category: month_window
+  question: 2026 年 8 月至 11 月，每月分别统计已支付订单的购买用户数和订单数。用户在每个月内去重，返回年月（YYYY-MM）、用户数、订单数三列。
+  gold_sql: >-
+    SELECT SUBSTR(order_date, 1, 7), COUNT(DISTINCT user_id), COUNT(order_id) FROM fact_order
+    WHERE status = '已支付' AND order_date >= '2026-08-01' AND order_date < '2026-12-01'
+    GROUP BY SUBSTR(order_date, 1, 7)
+- id: 308
+  category: month_window
+  question: 2026 年 10 月和 11 月各有多少笔已支付订单和已退款订单？每个月一行，三列顺序是年月（YYYY-MM）、已支付笔数、已退款笔数。
+  gold_sql: >-
+    SELECT SUBSTR(order_date, 1, 7), SUM(CASE WHEN status = '已支付' THEN 1 ELSE 0 END),
+    SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) FROM fact_order
+    WHERE order_date >= '2026-10-01' AND order_date < '2026-12-01' GROUP BY SUBSTR(order_date, 1, 7)
+- id: 309
+  category: dialogue
+  session: A
+  question: 华南大区 2026 年 9 月和 10 月各有多少笔已支付订单？每月一行，返回年月（YYYY-MM）和订单数。
+  gold_sql: >-
+    SELECT SUBSTR(o.order_date, 1, 7), COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id
+    WHERE u.region = '华南' AND o.status = '已支付' AND o.order_date >= '2026-09-01' AND o.order_date < '2026-11-01'
+    GROUP BY SUBSTR(o.order_date, 1, 7)
+- id: 310
+  category: dialogue
+  session: A
+  question: 那华东呢？
+  gold_sql: >-
+    SELECT SUBSTR(o.order_date, 1, 7), COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id
+    WHERE u.region = '华东' AND o.status = '已支付' AND o.order_date >= '2026-09-01' AND o.order_date < '2026-11-01'
+    GROUP BY SUBSTR(o.order_date, 1, 7)
+- id: 311
+  category: dialogue
+  session: A
+  question: 还是华东这两个月，改看每月已退款的订单数。
+  gold_sql: >-
+    SELECT SUBSTR(o.order_date, 1, 7), COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id
+    WHERE u.region = '华东' AND o.status = '已退款' AND o.order_date >= '2026-09-01' AND o.order_date < '2026-11-01'
+    GROUP BY SUBSTR(o.order_date, 1, 7)
+- id: 312
+  category: dialogue
+  session: B
+  question: 统计 2026 年 7 月和 8 月两个月合计的华为手机已支付订单，只返回一行，依次是去重购买用户数和订单数。
+  gold_sql: >-
+    SELECT COUNT(DISTINCT o.user_id), COUNT(o.order_id) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+    WHERE p.brand = '华为' AND p.category = '手机' AND o.status = '已支付'
+    AND o.order_date >= '2026-07-01' AND o.order_date < '2026-09-01'
+- id: 313
+  category: dialogue
+  session: B
+  question: 换成苹果品牌，其他不变。
+  gold_sql: >-
+    SELECT COUNT(DISTINCT o.user_id), COUNT(o.order_id) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+    WHERE p.brand = '苹果' AND p.category = '手机' AND o.status = '已支付'
+    AND o.order_date >= '2026-07-01' AND o.order_date < '2026-09-01'
+- id: 314
+  category: dialogue
+  session: B
+  question: 还是苹果手机和这两个月，两项都不限订单状态。
+  gold_sql: >-
+    SELECT COUNT(DISTINCT o.user_id), COUNT(o.order_id) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+    WHERE p.brand = '苹果' AND p.category = '手机' AND o.order_date >= '2026-07-01' AND o.order_date < '2026-09-01'
+- id: 315
+  category: dialogue
+  session: C
+  question: 2026 年 8 月和 9 月，北京每个月分别有多少位独立下单用户？订单状态不限，返回年月（YYYY-MM）和去重用户数。
+  gold_sql: >-
+    SELECT SUBSTR(o.order_date, 1, 7), COUNT(DISTINCT o.user_id) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id
+    WHERE u.city = '北京' AND o.order_date >= '2026-08-01' AND o.order_date < '2026-10-01' GROUP BY SUBSTR(o.order_date, 1, 7)
+- id: 316
+  category: dialogue
+  session: C
+  question: 城市换成上海。
+  gold_sql: >-
+    SELECT SUBSTR(o.order_date, 1, 7), COUNT(DISTINCT o.user_id) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id
+    WHERE u.city = '上海' AND o.order_date >= '2026-08-01' AND o.order_date < '2026-10-01' GROUP BY SUBSTR(o.order_date, 1, 7)
+- id: 317
+  category: dialogue
+  session: C
+  question: 只保留 9 月那一行，其他照旧。
+  gold_sql: >-
+    SELECT SUBSTR(o.order_date, 1, 7), COUNT(DISTINCT o.user_id) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id
+    WHERE u.city = '上海' AND o.order_date >= '2026-09-01' AND o.order_date < '2026-10-01' GROUP BY SUBSTR(o.order_date, 1, 7)
+- id: 318
+  category: dialogue
+  session: D
+  question: 合并 2026 年 7 月和 8 月，找出 GMV 排名前 2 的商品品类，只返回品类名称。
+  gold_sql: >-
+    SELECT p.category FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+    WHERE o.status = '已支付' AND o.order_date >= '2026-07-01' AND o.order_date < '2026-09-01'
+    GROUP BY p.category ORDER BY SUM(o.amount) DESC LIMIT 2
+- id: 319
+  category: dialogue
+  session: D
+  question: 把 7 月去掉，其他保持。
+  gold_sql: >-
+    SELECT p.category FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+    WHERE o.status = '已支付' AND o.order_date >= '2026-08-01' AND o.order_date < '2026-09-01'
+    GROUP BY p.category ORDER BY SUM(o.amount) DESC LIMIT 2
+- id: 320
+  category: dialogue
+  session: D
+  question: 在上题基础上再给出各自的 GMV，品类在第一列，GMV 在第二列。
+  gold_sql: >-
+    SELECT p.category, SUM(o.amount) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+    WHERE o.status = '已支付' AND o.order_date >= '2026-08-01' AND o.order_date < '2026-09-01'
+    GROUP BY p.category ORDER BY SUM(o.amount) DESC LIMIT 2

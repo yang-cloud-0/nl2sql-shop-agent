@@ -20,6 +20,15 @@ def test_same_result_ignores_order_and_column_names():
     assert same_result([[0.12345]], [[0.1235]])
 
 
+def test_ordered_columns_detect_swapped_counts_and_preserve_duplicate_rows():
+    expected = [["手机", 34, 43], ["电脑", 18, 22]]
+    swapped = [["手机", 43, 34], ["电脑", 22, 18]]
+    assert same_result(swapped, expected)
+    assert not same_result(swapped, expected, ordered_columns=True)
+    assert same_result(list(reversed(expected)), expected, ordered_columns=True)
+    assert not same_result(expected + expected[:1], expected, ordered_columns=True)
+
+
 async def test_harness_scores_oracle_and_wrong_answers(knowledge, engine):
     cases = load_cases()[:3]
     oracle = RoutingFakeLLM(script=script(**{"生成SQL": [c["gold_sql"] for c in cases]}))
@@ -28,3 +37,37 @@ async def test_harness_scores_oracle_and_wrong_answers(knowledge, engine):
     wrong = RoutingFakeLLM(script=script(**{"生成SQL": ["SELECT 1"]}))
     report = await evaluate(make_context(knowledge, engine, wrong), cases, "wrong")
     assert report.executable_rate == 1.0 and report.accuracy == 0.0
+
+
+async def test_evaluator_reuses_only_the_declared_session(knowledge, engine):
+    cities = ["北京", "成都", "上海"]
+    sql = [f"SELECT COUNT(*) FROM dim_user WHERE city = '{city}'" for city in cities]
+    cases = [
+        {"id": 1, "session": "A", "question": "北京有多少用户", "gold_sql": sql[0]},
+        {"id": 2, "session": "B", "question": "成都有多少用户", "gold_sql": sql[1]},
+        {"id": 3, "session": "A", "question": "那上海呢？", "gold_sql": sql[2]},
+    ]
+    llm = RoutingFakeLLM(script=script(生成SQL=sql, 改写追问=["上海有多少用户"]))
+    report = await evaluate(make_context(knowledge, engine, llm), cases, "sessions", ordered_columns=True)
+    assert report.accuracy == 1.0
+    assert [c.turn for c in report.cases] == [1, 1, 2]
+    assert report.cases[2].executed_question == "上海有多少用户"
+    assert report.cases[2].returned == report.cases[2].expected
+    rewrites = [p for p in llm.prompts if "【任务：改写追问】" in p]
+    assert len(rewrites) == 1 and "北京有多少用户" in rewrites[0] and "成都" not in rewrites[0]
+
+
+async def test_evaluator_does_not_grade_stale_rows_after_failed_followup(knowledge, engine):
+    cases = [
+        {"id": 1, "session": "A", "question": "用户有多少", "gold_sql": "SELECT COUNT(*) FROM dim_user"},
+        {"id": 2, "session": "A", "question": "再查一次", "gold_sql": "SELECT COUNT(*) FROM dim_user"},
+    ]
+    llm = RoutingFakeLLM(script=script(
+        生成SQL=[cases[0]["gold_sql"], "SELECT unknown_column FROM dim_user"],
+        改写追问=["再查一次用户有多少"],
+    ))
+    report = await evaluate(make_context(knowledge, engine, llm), cases, "failed-followup", max_retries=0)
+    assert report.cases[0].correct
+    result = report.cases[1]
+    assert not result.correct and not result.executable and result.returned is None
+    assert result.error and "unknown_column" in result.error

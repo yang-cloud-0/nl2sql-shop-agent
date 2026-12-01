@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -33,6 +34,13 @@ class CaseResult:
     selected_metrics: list[str] = field(default_factory=list)
     metric_blocks: list[dict[str, str]] = field(default_factory=list)
     execution_error: str | None = None
+    category: str | None = None
+    session: str | None = None
+    turn: int | None = None
+    executed_question: str | None = None
+    clarification_answer: str | None = None
+    returned: dict | None = None
+    expected: dict | None = None
 
 
 @dataclass
@@ -72,31 +80,40 @@ def _is_number(s: str) -> bool:
         return False
 
 
-def same_result(a: list[list], b: list[list]) -> bool:
-    """忽略行顺序与列顺序：每行转成排序后的值元组，再比较多重集合。"""
+def same_result(a: list[list], b: list[list], *, ordered_columns: bool = False) -> bool:
+    """按行多重集合比较。独立评测可以固定列的位置。"""
     def canon(rows):
-        return sorted(tuple(sorted((_norm(v) for v in r), key=repr)) for r in rows)
+        if ordered_columns:
+            return Counter(tuple(_norm(value) for value in row) for row in rows)
+        return sorted(tuple(sorted((_norm(value) for value in row), key=repr)) for row in rows)
 
     return canon(a) == canon(b)
 
 
-async def run_case(graph, ctx: Context, case: dict) -> CaseResult:
-    cfg = {"configurable": {"thread_id": f"eval-{uuid.uuid4().hex}"}}
+async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = None, ordered_columns: bool = False) -> CaseResult:
+    cfg = {"configurable": {"thread_id": thread_id or f"eval-{uuid.uuid4().hex}"}}
     start = time.perf_counter()
     payload: object = {"question": case["question"]}
     clarified = False
     final: dict = {}
     first_sql = None
     latest_sql = ""
+    returned = None
+    executed_question = case["question"]
+    clarification_answer = None
     metric_candidates = []
     selected_metrics = []
     metric_blocks = []
-    for _ in range(2):  # 最多处理一次反问
+    for attempt in range(2):  # 最多处理一次反问
         interrupted = None
         async for mode, chunk in graph.astream(payload, cfg, context=ctx, stream_mode=["values", "updates"]):
             if mode == "updates":
                 if "__interrupt__" in chunk:
                     interrupted = chunk["__interrupt__"][0].value
+                if "rewrite_question" in chunk:
+                    executed_question = chunk["rewrite_question"].get("question", executed_question)
+                if "run_sql" in chunk:
+                    returned = chunk["run_sql"].get("result")
                 if "merge_retrieved" in chunk:
                     metric_candidates = [m["name"] for m in chunk["merge_retrieved"]["metric_infos"]]
                 if "filter_metric" in chunk:
@@ -113,36 +130,51 @@ async def run_case(graph, ctx: Context, case: dict) -> CaseResult:
         if not interrupted:
             break
         clarified = True
-        payload = Command(resume=case.get("answer") or interrupted["options"][0])
+        if attempt == 0:
+            clarification_answer = case.get("answer") or interrupted["options"][0]
+            payload = Command(resume=clarification_answer)
     seconds = time.perf_counter() - start
 
     gold = await run_query(ctx.engine, case["gold_sql"])
-    executable = not final.get("error") and "result" in final and bool(final.get("sql"))
-    correct = executable and same_result(final["result"]["rows"], gold["rows"])
+    error = "口径反问未完成" if interrupted else final.get("error")
+    # 同一会话的状态里可能仍有上一轮的 SQL 和结果，只计本轮 run_sql 的输出。
+    executable = bool(not error and returned is not None and "rows" in returned and first_sql)
+    correct = executable and same_result(returned["rows"], gold["rows"], ordered_columns=ordered_columns)
     return CaseResult(
         id=case["id"], question=case["question"], executable=executable, correct=correct,
         retries=final.get("retries", 0), clarified=clarified, seconds=round(seconds, 2),
-        sql=final.get("sql"), error=final.get("error"), first_sql=first_sql,
+        sql=final.get("sql") if first_sql else None, error=error, first_sql=first_sql,
         metric_candidates=metric_candidates, selected_metrics=selected_metrics, metric_blocks=metric_blocks,
+        executed_question=executed_question, clarification_answer=clarification_answer, returned=returned, expected=gold,
     )
 
 
 async def evaluate(
     ctx: Context, cases: list[dict], tag: str, max_retries: int | None = None,
     on_case: Callable[[CaseResult], None] | None = None,
+    *, ordered_columns: bool = False,
 ) -> Report:
     graph = build_graph(checkpointer=InMemorySaver(), max_retries=ctx.settings.max_sql_retries if max_retries is None else max_retries)
     results = []
-    for case in cases:
+    run_id = uuid.uuid4().hex
+    turns: dict[str, int] = {}
+    for index, case in enumerate(cases):
+        session = case.get("session")
+        thread_id = f"eval-{run_id}-session-{session}" if session else f"eval-{run_id}-case-{index}"
         started = time.perf_counter()
         try:
-            result = await run_case(graph, ctx, case)
+            result = await run_case(graph, ctx, case, thread_id=thread_id, ordered_columns=ordered_columns)
         except (APIError, TimeoutError) as exc:
             result = CaseResult(
                 id=case["id"], question=case["question"], executable=False,
                 correct=False, retries=0, clarified=False,
                 seconds=round(time.perf_counter() - started, 2), execution_error=type(exc).__name__,
             )
+        result.category = case.get("category")
+        result.session = session
+        if session:
+            turns[session] = turns.get(session, 0) + 1
+            result.turn = turns[session]
         results.append(result)
         if on_case:
             on_case(result)

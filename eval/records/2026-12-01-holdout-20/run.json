@@ -1,0 +1,1254 @@
+{
+  "tag": "2026-12-01-holdout-20",
+  "total": 20,
+  "executable_rate": 1.0,
+  "accuracy": 0.9,
+  "corrections_triggered": 0,
+  "clarify_count": 0,
+  "avg_seconds": 7.7395,
+  "cases": [
+    {
+      "id": 301,
+      "question": "分别看华为 Mate 70 和 iPhone 17 的已支付订单。每个商品一行，三列依次是商品名、去重购买用户数、订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.6,
+      "sql": "SELECT dp.product_name AS 商品名, COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' AND dp.product_name IN ('华为 Mate 70', 'iPhone 17') GROUP BY dp.product_name LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT \n  dp.product_name AS 商品名,\n  COUNT(DISTINCT fo.user_id) AS 去重购买用户数,\n  COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付' \n  AND dp.product_name IN ('华为 Mate 70', 'iPhone 17')\nGROUP BY dp.product_name",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "mixed_count",
+      "session": null,
+      "turn": null,
+      "executed_question": "分别看华为 Mate 70 和 iPhone 17 的已支付订单。每个商品一行，三列依次是商品名、去重购买用户数、订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "商品名",
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            "iPhone 17",
+            39,
+            63
+          ],
+          [
+            "华为 Mate 70",
+            34,
+            43
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "product_name",
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            "iPhone 17",
+            39,
+            63
+          ],
+          [
+            "华为 Mate 70",
+            34,
+            43
+          ]
+        ]
+      }
+    },
+    {
+      "id": 302,
+      "question": "银川用户在 2026 年 8 月到 10 月一共有多少笔订单、多少位独立下单用户？订单状态不限，两列依次为订单数、去重用户数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.22,
+      "sql": "SELECT COUNT(fo.order_id) AS 订单数, COUNT(DISTINCT fo.user_id) AS 去重用户数 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE du.city = '银川' AND fo.order_date >= '2026-08-01' AND fo.order_date <= '2026-10-31' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(fo.order_id) AS 订单数, COUNT(DISTINCT fo.user_id) AS 去重用户数\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE du.city = '银川'\n  AND fo.order_date >= '2026-08-01'\n  AND fo.order_date <= '2026-10-31'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "mixed_count",
+      "session": null,
+      "turn": null,
+      "executed_question": "银川用户在 2026 年 8 月到 10 月一共有多少笔订单、多少位独立下单用户？订单状态不限，两列依次为订单数、去重用户数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "订单数",
+          "去重用户数"
+        ],
+        "rows": [
+          [
+            40,
+            9
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(o.order_id)",
+          "COUNT(DISTINCT o.user_id)"
+        ],
+        "rows": [
+          [
+            40,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": 303,
+      "question": "合并统计 2026 年 9 月和 10 月，多少位用户下过已支付订单，共多少笔已支付订单？同一人跨月也只算一次，只返回一行，先用户数后订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.99,
+      "sql": "SELECT COUNT(DISTINCT user_id) AS 用户数, COUNT(order_id) AS 订单数 FROM fact_order WHERE status = '已支付' AND order_date >= '2026-09-01' AND order_date < '2026-11-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT user_id) AS 用户数, COUNT(order_id) AS 订单数 FROM fact_order WHERE status = '已支付' AND order_date >= '2026-09-01' AND order_date < '2026-11-01'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "mixed_count",
+      "session": null,
+      "turn": null,
+      "executed_question": "合并统计 2026 年 9 月和 10 月，多少位用户下过已支付订单，共多少笔已支付订单？同一人跨月也只算一次，只返回一行，先用户数后订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            55,
+            120
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT user_id)",
+          "COUNT(order_id)"
+        ],
+        "rows": [
+          [
+            55,
+            120
+          ]
+        ]
+      }
+    },
+    {
+      "id": 304,
+      "question": "2026 年 1 月至 6 月，按商品品类统计已退款订单。三列依次返回品类、退款订单数、去重退款用户数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.8,
+      "sql": "SELECT p.category AS 品类, COUNT(o.order_id) AS 退款订单数, COUNT(DISTINCT o.user_id) AS 去重退款用户数 FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已退款' AND o.order_date >= '2026-01-01' AND o.order_date <= '2026-06-30' GROUP BY p.category LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT \n  p.category AS 品类,\n  COUNT(o.order_id) AS 退款订单数,\n  COUNT(DISTINCT o.user_id) AS 去重退款用户数\nFROM fact_order o\nJOIN dim_product p ON o.product_id = p.product_id\nWHERE o.status = '已退款'\n  AND o.order_date >= '2026-01-01'\n  AND o.order_date <= '2026-06-30'\nGROUP BY p.category",
+      "metric_candidates": [
+        "订单量",
+        "退款率",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "mixed_count",
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 1 月至 6 月，按商品品类统计已退款订单。三列依次返回品类、退款订单数、去重退款用户数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "品类",
+          "退款订单数",
+          "去重退款用户数"
+        ],
+        "rows": [
+          [
+            "家电",
+            6,
+            6
+          ],
+          [
+            "手机",
+            9,
+            8
+          ],
+          [
+            "服饰",
+            6,
+            6
+          ],
+          [
+            "电脑",
+            13,
+            13
+          ],
+          [
+            "食品",
+            8,
+            8
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "category",
+          "COUNT(o.order_id)",
+          "COUNT(DISTINCT o.user_id)"
+        ],
+        "rows": [
+          [
+            "家电",
+            6,
+            6
+          ],
+          [
+            "手机",
+            9,
+            8
+          ],
+          [
+            "服饰",
+            6,
+            6
+          ],
+          [
+            "电脑",
+            13,
+            13
+          ],
+          [
+            "食品",
+            8,
+            8
+          ]
+        ]
+      }
+    },
+    {
+      "id": 305,
+      "question": "从 2026 年 10 月 20 日到 11 月 10 日（首尾日期都包含），每个月有几笔已支付订单？按实际下单日期归月，返回年月（YYYY-MM）和订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.86,
+      "sql": "SELECT STRFTIME('%Y-%m', order_date) AS 年月, COUNT(order_id) AS 订单数 FROM fact_order WHERE status = '已支付' AND order_date BETWEEN '2026-10-20' AND '2026-11-10' GROUP BY STRFTIME('%Y-%m', order_date) LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', order_date) AS 年月, COUNT(order_id) AS 订单数\nFROM fact_order\nWHERE status = '已支付' AND order_date BETWEEN '2026-10-20' AND '2026-11-10'\nGROUP BY strftime('%Y-%m', order_date)",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "month_window",
+      "session": null,
+      "turn": null,
+      "executed_question": "从 2026 年 10 月 20 日到 11 月 10 日（首尾日期都包含），每个月有几笔已支付订单？按实际下单日期归月，返回年月（YYYY-MM）和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "订单数"
+        ],
+        "rows": [
+          [
+            "2026-10",
+            36
+          ],
+          [
+            "2026-11",
+            21
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(order_date, 1, 7)",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "2026-10",
+            36
+          ],
+          [
+            "2026-11",
+            21
+          ]
+        ]
+      }
+    },
+    {
+      "id": 306,
+      "question": "逐月列出 2025 年 12 月到 2026 年 2 月的已支付订单数，即使某个月没有订单也要保留该月并填 0。两列是年月（YYYY-MM）、订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.64,
+      "sql": "SELECT STRFTIME('%Y-%m', date) AS 年月, COALESCE(COUNT(order_id), 0) AS 订单数 FROM (SELECT '2025-12-01' AS date UNION ALL SELECT '2026-01-01' AS date UNION ALL SELECT '2026-02-01' AS date) AS months LEFT JOIN fact_order ON STRFTIME('%Y-%m', fact_order.order_date) = STRFTIME('%Y-%m', months.date) AND fact_order.status = '已支付' GROUP BY STRFTIME('%Y-%m', date) ORDER BY 年月 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT \n  strftime('%Y-%m', date) AS 年月,\n  COALESCE(COUNT(order_id), 0) AS 订单数\nFROM (\n  SELECT '2025-12-01' AS date UNION ALL\n  SELECT '2026-01-01' AS date UNION ALL\n  SELECT '2026-02-01' AS date\n) AS months\nLEFT JOIN fact_order \n  ON strftime('%Y-%m', fact_order.order_date) = strftime('%Y-%m', months.date)\n  AND fact_order.status = '已支付'\nGROUP BY strftime('%Y-%m', date)\nORDER BY 年月",
+      "metric_candidates": [
+        "订单量",
+        "GMV",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "month_window",
+      "session": null,
+      "turn": null,
+      "executed_question": "逐月列出 2025 年 12 月到 2026 年 2 月的已支付订单数，即使某个月没有订单也要保留该月并填 0。两列是年月（YYYY-MM）、订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "订单数"
+        ],
+        "rows": [
+          [
+            "2025-12",
+            0
+          ],
+          [
+            "2026-01",
+            55
+          ],
+          [
+            "2026-02",
+            51
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "month",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            "2025-12",
+            0
+          ],
+          [
+            "2026-01",
+            55
+          ],
+          [
+            "2026-02",
+            51
+          ]
+        ]
+      }
+    },
+    {
+      "id": 307,
+      "question": "2026 年 8 月至 11 月，每月分别统计已支付订单的购买用户数和订单数。用户在每个月内去重，返回年月（YYYY-MM）、用户数、订单数三列。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.77,
+      "sql": "SELECT STRFTIME('%Y-%m', order_date) AS 年月, COUNT(DISTINCT user_id) AS 用户数, COUNT(order_id) AS 订单数 FROM fact_order WHERE status = '已支付' AND order_date >= '2026-08-01' AND order_date < '2026-12-01' GROUP BY STRFTIME('%Y-%m', order_date) ORDER BY 年月 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', order_date) AS 年月, COUNT(DISTINCT user_id) AS 用户数, COUNT(order_id) AS 订单数 FROM fact_order WHERE status = '已支付' AND order_date >= '2026-08-01' AND order_date < '2026-12-01' GROUP BY strftime('%Y-%m', order_date) ORDER BY 年月",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "month_window",
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 8 月至 11 月，每月分别统计已支付订单的购买用户数和订单数。用户在每个月内去重，返回年月（YYYY-MM）、用户数、订单数三列。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            "2026-08",
+            33,
+            58
+          ],
+          [
+            "2026-09",
+            38,
+            58
+          ],
+          [
+            "2026-10",
+            38,
+            62
+          ],
+          [
+            "2026-11",
+            30,
+            40
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(order_date, 1, 7)",
+          "COUNT(DISTINCT user_id)",
+          "COUNT(order_id)"
+        ],
+        "rows": [
+          [
+            "2026-08",
+            33,
+            58
+          ],
+          [
+            "2026-09",
+            38,
+            58
+          ],
+          [
+            "2026-10",
+            38,
+            62
+          ],
+          [
+            "2026-11",
+            30,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "id": 308,
+      "question": "2026 年 10 月和 11 月各有多少笔已支付订单和已退款订单？每个月一行，三列顺序是年月（YYYY-MM）、已支付笔数、已退款笔数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 10.38,
+      "sql": "SELECT STRFTIME('%Y-%m', order_date) AS \"年月\", COUNT(CASE WHEN status = '已支付' THEN order_id END) AS \"已支付笔数\", COUNT(CASE WHEN status = '已退款' THEN order_id END) AS \"已退款笔数\" FROM fact_order WHERE STRFTIME('%Y-%m', order_date) IN ('2026-10', '2026-11') GROUP BY STRFTIME('%Y-%m', order_date) ORDER BY \"年月\" LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT \n  strftime('%Y-%m', order_date) AS \"年月\",\n  COUNT(CASE WHEN status = '已支付' THEN order_id END) AS \"已支付笔数\",\n  COUNT(CASE WHEN status = '已退款' THEN order_id END) AS \"已退款笔数\"\nFROM fact_order\nWHERE strftime('%Y-%m', order_date) IN ('2026-10', '2026-11')\nGROUP BY strftime('%Y-%m', order_date)\nORDER BY \"年月\"",
+      "metric_candidates": [
+        "订单量",
+        "退款率",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量",
+        "退款率"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "month_window",
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 10 月和 11 月各有多少笔已支付订单和已退款订单？每个月一行，三列顺序是年月（YYYY-MM）、已支付笔数、已退款笔数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "已支付笔数",
+          "已退款笔数"
+        ],
+        "rows": [
+          [
+            "2026-10",
+            62,
+            5
+          ],
+          [
+            "2026-11",
+            40,
+            6
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(order_date, 1, 7)",
+          "SUM(CASE WHEN status = '已支付' THEN 1 ELSE 0 END)",
+          "SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END)"
+        ],
+        "rows": [
+          [
+            "2026-10",
+            62,
+            5
+          ],
+          [
+            "2026-11",
+            40,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "id": 309,
+      "question": "华南大区 2026 年 9 月和 10 月各有多少笔已支付订单？每月一行，返回年月（YYYY-MM）和订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.47,
+      "sql": "SELECT STRFTIME('%Y-%m', fo.order_date) AS 年月, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' AND du.region = '华南' AND fo.order_date >= '2026-09-01' AND fo.order_date < '2026-11-01' GROUP BY STRFTIME('%Y-%m', fo.order_date) ORDER BY 年月 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', fo.order_date) AS 年月, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE fo.status = '已支付' \n  AND du.region = '华南'\n  AND fo.order_date >= '2026-09-01'\n  AND fo.order_date < '2026-11-01'\nGROUP BY strftime('%Y-%m', fo.order_date)\nORDER BY 年月",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "A",
+      "turn": 1,
+      "executed_question": "华南大区 2026 年 9 月和 10 月各有多少笔已支付订单？每月一行，返回年月（YYYY-MM）和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "订单数"
+        ],
+        "rows": [
+          [
+            "2026-09",
+            11
+          ],
+          [
+            "2026-10",
+            9
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(o.order_date, 1, 7)",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "2026-09",
+            11
+          ],
+          [
+            "2026-10",
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": 310,
+      "question": "那华东呢？",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.71,
+      "sql": "SELECT STRFTIME('%Y-%m', fo.order_date) AS 年月, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' AND du.region = '华东' AND fo.order_date >= '2026-09-01' AND fo.order_date < '2026-11-01' GROUP BY STRFTIME('%Y-%m', fo.order_date) ORDER BY 年月 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', fo.order_date) AS 年月, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE fo.status = '已支付' \n  AND du.region = '华东'\n  AND fo.order_date >= '2026-09-01' \n  AND fo.order_date < '2026-11-01'\nGROUP BY strftime('%Y-%m', fo.order_date)\nORDER BY 年月",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "A",
+      "turn": 2,
+      "executed_question": "华东大区 2026 年 9 月和 10 月各有多少笔已支付订单？每月一行，返回年月（YYYY-MM）和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "订单数"
+        ],
+        "rows": [
+          [
+            "2026-09",
+            14
+          ],
+          [
+            "2026-10",
+            27
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(o.order_date, 1, 7)",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "2026-09",
+            14
+          ],
+          [
+            "2026-10",
+            27
+          ]
+        ]
+      }
+    },
+    {
+      "id": 311,
+      "question": "还是华东这两个月，改看每月已退款的订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.65,
+      "sql": "SELECT STRFTIME('%Y-%m', fo.order_date) AS 年月, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已退款' AND du.region = '华东' AND fo.order_date >= '2026-09-01' AND fo.order_date < '2026-11-01' GROUP BY STRFTIME('%Y-%m', fo.order_date) ORDER BY 年月 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', fo.order_date) AS 年月, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE fo.status = '已退款' \n  AND du.region = '华东'\n  AND fo.order_date >= '2026-09-01' \n  AND fo.order_date < '2026-11-01'\nGROUP BY strftime('%Y-%m', fo.order_date)\nORDER BY 年月",
+      "metric_candidates": [
+        "订单量",
+        "退款率",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "A",
+      "turn": 3,
+      "executed_question": "华东大区 2026 年 9 月和 10 月各有多少笔已退款订单？每月一行，返回年月（YYYY-MM）和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "订单数"
+        ],
+        "rows": [
+          [
+            "2026-09",
+            3
+          ],
+          [
+            "2026-10",
+            1
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(o.order_date, 1, 7)",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "2026-09",
+            3
+          ],
+          [
+            "2026-10",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": 312,
+      "question": "统计 2026 年 7 月和 8 月两个月合计的华为手机已支付订单，只返回一行，依次是去重购买用户数和订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.13,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' AND dp.brand = '华为' AND fo.order_date >= '2026-07-01' AND fo.order_date < '2026-09-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\n  AND dp.brand = '华为'\n  AND fo.order_date >= '2026-07-01'\n  AND fo.order_date < '2026-09-01'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "B",
+      "turn": 1,
+      "executed_question": "统计 2026 年 7 月和 8 月两个月合计的华为手机已支付订单，只返回一行，依次是去重购买用户数和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            6,
+            7
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            6,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "id": 313,
+      "question": "换成苹果品牌，其他不变。",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.97,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' AND dp.brand = '苹果' AND fo.order_date >= '2026-07-01' AND fo.order_date < '2026-09-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\n  AND dp.brand = '苹果'\n  AND fo.order_date >= '2026-07-01'\n  AND fo.order_date < '2026-09-01'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "B",
+      "turn": 2,
+      "executed_question": "统计 2026 年 7 月和 8 月两个月合计的苹果手机已支付订单，只返回一行，依次是去重购买用户数和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            18,
+            21
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            13,
+            14
+          ]
+        ]
+      }
+    },
+    {
+      "id": 314,
+      "question": "还是苹果手机和这两个月，两项都不限订单状态。",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.95,
+      "sql": "SELECT COUNT(DISTINCT t1.user_id) AS 去重购买用户数, COUNT(t1.order_id) AS 订单数 FROM fact_order AS t1 JOIN dim_product AS t2 ON t1.product_id = t2.product_id WHERE t2.brand = '苹果' AND t1.order_date >= '2026-07-01' AND t1.order_date < '2026-09-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT t1.user_id) AS 去重购买用户数, COUNT(t1.order_id) AS 订单数\nFROM fact_order t1\nJOIN dim_product t2 ON t1.product_id = t2.product_id\nWHERE t2.brand = '苹果' AND t1.order_date >= '2026-07-01' AND t1.order_date < '2026-09-01'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "B",
+      "turn": 3,
+      "executed_question": "统计 2026 年 7 月和 8 月两个月合计的苹果手机订单（不限订单状态），只返回一行，依次是去重购买用户数和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            23,
+            29
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            15,
+            17
+          ]
+        ]
+      }
+    },
+    {
+      "id": 315,
+      "question": "2026 年 8 月和 9 月，北京每个月分别有多少位独立下单用户？订单状态不限，返回年月（YYYY-MM）和去重用户数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.13,
+      "sql": "SELECT STRFTIME('%Y-%m', order_date) AS 年月, COUNT(DISTINCT fact_order.user_id) AS 去重用户数 FROM fact_order JOIN dim_user ON fact_order.user_id = dim_user.user_id WHERE dim_user.city = '北京' AND STRFTIME('%Y-%m', order_date) IN ('2026-08', '2026-09') GROUP BY STRFTIME('%Y-%m', order_date) LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', order_date) AS 年月, COUNT(DISTINCT fact_order.user_id) AS 去重用户数\nFROM fact_order\nJOIN dim_user ON fact_order.user_id = dim_user.user_id\nWHERE dim_user.city = '北京' AND strftime('%Y-%m', order_date) IN ('2026-08', '2026-09')\nGROUP BY strftime('%Y-%m', order_date)",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "客单价",
+        "GMV",
+        "退款率"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "C",
+      "turn": 1,
+      "executed_question": "2026 年 8 月和 9 月，北京每个月分别有多少位独立下单用户？订单状态不限，返回年月（YYYY-MM）和去重用户数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "去重用户数"
+        ],
+        "rows": [
+          [
+            "2026-08",
+            7
+          ],
+          [
+            "2026-09",
+            7
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(o.order_date, 1, 7)",
+          "COUNT(DISTINCT o.user_id)"
+        ],
+        "rows": [
+          [
+            "2026-08",
+            7
+          ],
+          [
+            "2026-09",
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "id": 316,
+      "question": "城市换成上海。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.71,
+      "sql": "SELECT STRFTIME('%Y-%m', order_date) AS 年月, COUNT(DISTINCT fact_order.user_id) AS 去重用户数 FROM fact_order JOIN dim_user ON fact_order.user_id = dim_user.user_id WHERE STRFTIME('%Y', order_date) = '2026' AND STRFTIME('%m', order_date) IN ('08', '09') AND dim_user.city = '上海' GROUP BY STRFTIME('%Y-%m', order_date) ORDER BY 年月 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', order_date) AS 年月, COUNT(DISTINCT fact_order.user_id) AS 去重用户数\nFROM fact_order\nJOIN dim_user ON fact_order.user_id = dim_user.user_id\nWHERE strftime('%Y', order_date) = '2026' AND strftime('%m', order_date) IN ('08', '09') AND dim_user.city = '上海'\nGROUP BY strftime('%Y-%m', order_date)\nORDER BY 年月",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "客单价",
+        "GMV",
+        "退款率"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "C",
+      "turn": 2,
+      "executed_question": "2026 年 8 月和 9 月，上海每个月分别有多少位独立下单用户？订单状态不限，返回年月（YYYY-MM）和去重用户数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "去重用户数"
+        ],
+        "rows": [
+          [
+            "2026-08",
+            9
+          ],
+          [
+            "2026-09",
+            8
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(o.order_date, 1, 7)",
+          "COUNT(DISTINCT o.user_id)"
+        ],
+        "rows": [
+          [
+            "2026-08",
+            9
+          ],
+          [
+            "2026-09",
+            8
+          ]
+        ]
+      }
+    },
+    {
+      "id": 317,
+      "question": "只保留 9 月那一行，其他照旧。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.04,
+      "sql": "SELECT STRFTIME('%Y-%m', fact_order.order_date) AS 年月, COUNT(DISTINCT fact_order.user_id) AS 去重用户数 FROM fact_order JOIN dim_user ON fact_order.user_id = dim_user.user_id WHERE STRFTIME('%Y-%m', fact_order.order_date) = '2026-09' AND dim_user.city = '上海' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', fact_order.order_date) AS 年月, COUNT(DISTINCT fact_order.user_id) AS 去重用户数\nFROM fact_order\nJOIN dim_user ON fact_order.user_id = dim_user.user_id\nWHERE strftime('%Y-%m', fact_order.order_date) = '2026-09' AND dim_user.city = '上海'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "客单价",
+        "GMV",
+        "退款率"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "C",
+      "turn": 3,
+      "executed_question": "2026 年 9 月，上海有多少位独立下单用户？订单状态不限，返回年月（YYYY-MM）和去重用户数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "年月",
+          "去重用户数"
+        ],
+        "rows": [
+          [
+            "2026-09",
+            8
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(o.order_date, 1, 7)",
+          "COUNT(DISTINCT o.user_id)"
+        ],
+        "rows": [
+          [
+            "2026-09",
+            8
+          ]
+        ]
+      }
+    },
+    {
+      "id": 318,
+      "question": "合并 2026 年 7 月和 8 月，找出 GMV 排名前 2 的商品品类，只返回品类名称。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.3,
+      "sql": "SELECT category FROM dim_product AS dp JOIN fact_order AS fo ON dp.product_id = fo.product_id WHERE fo.status = '已支付' AND fo.order_date BETWEEN '2026-07-01' AND '2026-08-31' GROUP BY category ORDER BY SUM(fo.amount) DESC LIMIT 2",
+      "error": null,
+      "first_sql": "SELECT category\nFROM dim_product dp\nJOIN fact_order fo ON dp.product_id = fo.product_id\nWHERE fo.status = '已支付' AND fo.order_date BETWEEN '2026-07-01' AND '2026-08-31'\nGROUP BY category\nORDER BY SUM(fo.amount) DESC\nLIMIT 2",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "D",
+      "turn": 1,
+      "executed_question": "合并 2026 年 7 月和 8 月，找出 GMV 排名前 2 的商品品类，只返回品类名称。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "category"
+        ],
+        "rows": [
+          [
+            "手机"
+          ],
+          [
+            "电脑"
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "category"
+        ],
+        "rows": [
+          [
+            "手机"
+          ],
+          [
+            "电脑"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 319,
+      "question": "把 7 月去掉，其他保持。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.38,
+      "sql": "SELECT category FROM dim_product AS dp JOIN fact_order AS fo ON dp.product_id = fo.product_id WHERE fo.order_date >= '2026-08-01' AND fo.order_date < '2026-09-01' AND fo.status = '已支付' GROUP BY category ORDER BY SUM(fo.amount) DESC LIMIT 2",
+      "error": null,
+      "first_sql": "SELECT category\nFROM dim_product dp\nJOIN fact_order fo ON dp.product_id = fo.product_id\nWHERE fo.order_date >= '2026-08-01' AND fo.order_date < '2026-09-01' AND fo.status = '已支付'\nGROUP BY category\nORDER BY SUM(fo.amount) DESC\nLIMIT 2",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "D",
+      "turn": 2,
+      "executed_question": "合并 2026 年 8 月，找出 GMV 排名前 2 的商品品类，只返回品类名称。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "category"
+        ],
+        "rows": [
+          [
+            "手机"
+          ],
+          [
+            "家电"
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "category"
+        ],
+        "rows": [
+          [
+            "手机"
+          ],
+          [
+            "家电"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 320,
+      "question": "在上题基础上再给出各自的 GMV，品类在第一列，GMV 在第二列。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.09,
+      "sql": "SELECT dp.category AS 品类, SUM(fo.amount) AS GMV FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.order_date >= '2026-08-01' AND fo.order_date < '2026-09-01' AND fo.status = '已支付' GROUP BY dp.category ORDER BY GMV DESC LIMIT 2",
+      "error": null,
+      "first_sql": "SELECT \n  dp.category AS 品类,\n  SUM(fo.amount) AS GMV\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.order_date >= '2026-08-01' \n  AND fo.order_date < '2026-09-01'\n  AND fo.status = '已支付'\nGROUP BY dp.category\nORDER BY GMV DESC\nLIMIT 2",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "D",
+      "turn": 3,
+      "executed_question": "合并 2026 年 8 月，找出 GMV 排名前 2 的商品品类，并返回各自的 GMV，品类在第一列，GMV 在第二列。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "品类",
+          "GMV"
+        ],
+        "rows": [
+          [
+            "手机",
+            142049.4
+          ],
+          [
+            "家电",
+            67825.0
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "category",
+          "SUM(o.amount)"
+        ],
+        "rows": [
+          [
+            "手机",
+            142049.4
+          ],
+          [
+            "家电",
+            67825.0
+          ]
+        ]
+      }
+    }
+  ],
+  "valid": true,
+  "settings": {
+    "model": "qwen-plus",
+    "local": true,
+    "check_metric_conditions": true,
+    "max_retries": 2,
+    "embedding_model": "text-embedding-v3",
+    "embedding_dim": 512,
+    "llm_timeout": 60.0,
+    "questions": "eval/holdout-20.yaml",
+    "ordered_columns": true
+  }
+}
