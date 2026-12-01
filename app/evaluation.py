@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import yaml
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
+from openai import APIError
 
 from .agent.graph import build_graph
 from .agent.state import Context
@@ -26,6 +28,11 @@ class CaseResult:
     seconds: float
     sql: str | None = None
     error: str | None = None
+    first_sql: str | None = None
+    metric_candidates: list[str] = field(default_factory=list)
+    selected_metrics: list[str] = field(default_factory=list)
+    metric_blocks: list[dict[str, str]] = field(default_factory=list)
+    execution_error: str | None = None
 
 
 @dataclass
@@ -79,11 +86,28 @@ async def run_case(graph, ctx: Context, case: dict) -> CaseResult:
     payload: object = {"question": case["question"]}
     clarified = False
     final: dict = {}
+    first_sql = None
+    latest_sql = ""
+    metric_candidates = []
+    selected_metrics = []
+    metric_blocks = []
     for _ in range(2):  # 最多处理一次反问
         interrupted = None
         async for mode, chunk in graph.astream(payload, cfg, context=ctx, stream_mode=["values", "updates"]):
-            if mode == "updates" and "__interrupt__" in chunk:
-                interrupted = chunk["__interrupt__"][0].value
+            if mode == "updates":
+                if "__interrupt__" in chunk:
+                    interrupted = chunk["__interrupt__"][0].value
+                if "merge_retrieved" in chunk:
+                    metric_candidates = [m["name"] for m in chunk["merge_retrieved"]["metric_infos"]]
+                if "filter_metric" in chunk:
+                    selected_metrics = [m["name"] for m in chunk["filter_metric"]["metric_infos"]]
+                if "generate_sql" in chunk:
+                    latest_sql = first_sql = chunk["generate_sql"]["sql"]
+                if "correct_sql" in chunk:
+                    latest_sql = chunk["correct_sql"]["sql"]
+                validation = chunk.get("validate_sql") or {}
+                if validation.get("metric_issue"):
+                    metric_blocks.append({"sql": latest_sql, "reason": validation["error"]})
             elif mode == "values":
                 final = chunk
         if not interrupted:
@@ -98,13 +122,30 @@ async def run_case(graph, ctx: Context, case: dict) -> CaseResult:
     return CaseResult(
         id=case["id"], question=case["question"], executable=executable, correct=correct,
         retries=final.get("retries", 0), clarified=clarified, seconds=round(seconds, 2),
-        sql=final.get("sql"), error=final.get("error"),
+        sql=final.get("sql"), error=final.get("error"), first_sql=first_sql,
+        metric_candidates=metric_candidates, selected_metrics=selected_metrics, metric_blocks=metric_blocks,
     )
 
 
-async def evaluate(ctx: Context, cases: list[dict], tag: str, max_retries: int | None = None) -> Report:
+async def evaluate(
+    ctx: Context, cases: list[dict], tag: str, max_retries: int | None = None,
+    on_case: Callable[[CaseResult], None] | None = None,
+) -> Report:
     graph = build_graph(checkpointer=InMemorySaver(), max_retries=ctx.settings.max_sql_retries if max_retries is None else max_retries)
-    results = [await run_case(graph, ctx, c) for c in cases]
+    results = []
+    for case in cases:
+        started = time.perf_counter()
+        try:
+            result = await run_case(graph, ctx, case)
+        except (APIError, TimeoutError) as exc:
+            result = CaseResult(
+                id=case["id"], question=case["question"], executable=False,
+                correct=False, retries=0, clarified=False,
+                seconds=round(time.perf_counter() - started, 2), execution_error=type(exc).__name__,
+            )
+        results.append(result)
+        if on_case:
+            on_case(result)
     n = len(results) or 1
     return Report(
         tag=tag,

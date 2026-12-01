@@ -11,20 +11,36 @@ import json
 from pathlib import Path
 
 from app.config import get_settings
-from app.evaluation import evaluate, load_cases, report_to_dict
+from app.evaluation import CaseResult, evaluate, load_cases, report_to_dict
 from app.main import default_context
 
 
-async def main() -> None:
+def print_case(case: CaseResult) -> None:
+    detail = case.execution_error or ("correct" if case.correct else "wrong")
+    print(f"[#{case.id}] {detail} retries={case.retries} metric_blocks={len(case.metric_blocks)}", flush=True)
+
+
+async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", required=True)
     parser.add_argument("--max-retries", type=int, default=None)
     parser.add_argument("--limit", type=int, default=None, help="只跑前 N 题，调试用")
+    parser.add_argument("--only", help="按逗号分隔题号，仅重跑指定用例")
     parser.add_argument("--local", action="store_true", help="不连 Docker 依赖，用本地内存实现")
     parser.add_argument("--no-metric-check", action="store_true", help="关闭指标口径检查，做对照实验")
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit 必须大于 0")
+    cases = load_cases()
+    if args.only:
+        try:
+            ids = {int(item) for item in args.only.split(",")}
+        except ValueError:
+            parser.error("--only 要求逗号分隔的整数题号")
+        if ids - {case["id"] for case in cases}:
+            parser.error("--only 包含未收录的题号")
+        cases = [case for case in cases if case["id"] in ids]
+    cases = cases[: args.limit]
     settings = get_settings()
     # 在加载数据库和构建索引前检查 HTTP 请求头所需的配置。
     if not settings.llm_api_key.strip() or not settings.llm_api_key.isascii():
@@ -42,14 +58,17 @@ async def main() -> None:
     try:
         if args.no_metric_check:
             ctx.settings.check_metric_conditions = False
-        cases = load_cases()[: args.limit]
-        report = await evaluate(ctx, cases, args.tag, args.max_retries)
+        report = await evaluate(ctx, cases, args.tag, args.max_retries, on_case=print_case)
         data = report_to_dict(report)
+        data["valid"] = not any(case.execution_error for case in report.cases)
         data["settings"] = {
             "model": ctx.settings.llm_model,
             "local": args.local,
             "check_metric_conditions": ctx.settings.check_metric_conditions,
             "max_retries": ctx.settings.max_sql_retries if args.max_retries is None else args.max_retries,
+            "embedding_model": ctx.settings.embedding_model,
+            "embedding_dim": ctx.settings.embedding_dim,
+            "llm_timeout": ctx.settings.llm_timeout,
         }
     finally:
         ctx.settings.check_metric_conditions = original_metric_check
@@ -62,8 +81,9 @@ async def main() -> None:
     print(report.markdown_row())
     for c in report.cases:
         if not c.correct:
-            print(f"  ✗ #{c.id} {c.question}  error={c.error}  sql={c.sql}")
+            print(f"  ✗ #{c.id} {c.question}  error={c.execution_error or c.error}  sql={c.sql}")
+    return 0 if data["valid"] else 2
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    raise SystemExit(asyncio.run(main()))

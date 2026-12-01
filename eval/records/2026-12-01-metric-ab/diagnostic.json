@@ -1,0 +1,169 @@
+{
+  "tag": "2026-12-01-nl2sql-metric-diagnostic",
+  "total": 6,
+  "executable_rate": 0.8333333333333334,
+  "accuracy": 0.16666666666666666,
+  "corrections_triggered": 2,
+  "clarify_count": 0,
+  "avg_seconds": 5.108333333333333,
+  "cases": [
+    {
+      "id": 4,
+      "question": "各城市的订单量",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.87,
+      "sql": "SELECT du.city AS 城市, COUNT(fo.order_id) AS 订单量 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id GROUP BY du.city LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT du.city AS 城市, COUNT(fo.order_id) AS 订单量\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nGROUP BY du.city",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 23,
+      "question": "有多少用户下过单（不论订单状态）",
+      "executable": true,
+      "correct": true,
+      "retries": 1,
+      "clarified": false,
+      "seconds": 5.68,
+      "sql": "SELECT COUNT(DISTINCT user_id) AS 用户数 FROM fact_order WHERE status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT user_id) AS 用户数 FROM fact_order",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "客单价",
+        "GMV"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [
+        {
+          "sql": "SELECT COUNT(DISTINCT user_id) AS 用户数 FROM fact_order",
+          "reason": "指标「订单量」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件"
+        }
+      ],
+      "execution_error": null
+    },
+    {
+      "id": 25,
+      "question": "银川用户的订单量",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.17,
+      "sql": "SELECT COUNT(*) AS 订单量 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE du.city = '银川' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(*) AS 订单量\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE du.city = '银川'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 28,
+      "question": "标价超过 5000 元的商品有哪些",
+      "executable": false,
+      "correct": false,
+      "retries": 2,
+      "clarified": false,
+      "seconds": 5.95,
+      "sql": "SELECT product_name AS 商品名称, price AS 商品标价 FROM dim_product WHERE price > 5000",
+      "error": "已纠错 2 次仍未通过校验：指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "first_sql": "SELECT product_name AS 商品名称, price AS 商品标价 FROM dim_product WHERE price > 5000",
+      "metric_candidates": [
+        "下单金额",
+        "订单量",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [
+        {
+          "sql": "SELECT product_name AS 商品名称, price AS 商品标价 FROM dim_product WHERE price > 5000",
+          "reason": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件"
+        },
+        {
+          "sql": "SELECT product_name AS 商品名称, price AS 商品标价 FROM dim_product WHERE price > 5000",
+          "reason": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件"
+        },
+        {
+          "sql": "SELECT product_name AS 商品名称, price AS 商品标价 FROM dim_product WHERE price > 5000",
+          "reason": "已纠错 2 次仍未通过校验：指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件"
+        }
+      ],
+      "execution_error": null
+    },
+    {
+      "id": 29,
+      "question": "2026 年 11 月的订单量",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.26,
+      "sql": "SELECT COUNT(*) AS 订单量 FROM fact_order WHERE order_date >= '2026-11-01' AND order_date < '2026-12-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(*) AS 订单量 FROM fact_order WHERE order_date >= '2026-11-01' AND order_date < '2026-12-01'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 34,
+      "question": "各品牌的订单量",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.72,
+      "sql": "SELECT p.brand AS 品牌, COUNT(o.order_id) AS 订单量 FROM dim_product AS p JOIN fact_order AS o ON p.product_id = o.product_id GROUP BY p.brand LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT p.brand AS 品牌, COUNT(o.order_id) AS 订单量\nFROM dim_product p\nJOIN fact_order o ON p.product_id = o.product_id\nGROUP BY p.brand",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    }
+  ],
+  "valid": true,
+  "settings": {
+    "model": "qwen-plus",
+    "local": true,
+    "check_metric_conditions": true,
+    "max_retries": 2,
+    "embedding_model": "text-embedding-v3",
+    "embedding_dim": 512,
+    "llm_timeout": 60.0
+  }
+}
