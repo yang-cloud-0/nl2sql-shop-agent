@@ -1,0 +1,153 @@
+{
+  "tag": "2026-12-01-nl2sql-selection-regression",
+  "total": 6,
+  "executable_rate": 1.0,
+  "accuracy": 1.0,
+  "corrections_triggered": 0,
+  "clarify_count": 0,
+  "avg_seconds": 4.516666666666667,
+  "cases": [
+    {
+      "id": 101,
+      "question": "按品类统计订单量",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.65,
+      "sql": "SELECT dp.category AS 品类, COUNT(fo.order_id) AS 订单量 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' GROUP BY dp.category LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT dp.category AS 品类, COUNT(fo.order_id) AS 订单量\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\nGROUP BY dp.category",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 102,
+      "question": "北京的单量是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.53,
+      "sql": "SELECT COUNT(fo.order_id) AS 北京的单量 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' AND du.city = '北京' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(fo.order_id) AS 北京的单量\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE fo.status = '已支付' AND du.city = '北京'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 103,
+      "question": "各城市的订单数是多少，订单状态不限",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.36,
+      "sql": "SELECT dim_user.city AS 城市, COUNT(fact_order.order_id) AS 订单数 FROM fact_order JOIN dim_user ON fact_order.user_id = dim_user.user_id GROUP BY dim_user.city LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT dim_user.city AS 城市, COUNT(fact_order.order_id) AS 订单数\nFROM fact_order\nJOIN dim_user ON fact_order.user_id = dim_user.user_id\nGROUP BY dim_user.city",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 104,
+      "question": "有多少位用户在 2026 年 10 月下过单，不管订单状态",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.67,
+      "sql": "SELECT COUNT(DISTINCT user_id) AS 用户数 FROM fact_order WHERE order_date >= '2026-10-01' AND order_date < '2026-11-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT user_id) AS 用户数\nFROM fact_order\nWHERE order_date >= '2026-10-01' AND order_date < '2026-11-01'",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "下单金额",
+        "GMV"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 105,
+      "question": "华为有哪些商品",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 3.77,
+      "sql": "SELECT product_name AS 商品名称 FROM dim_product WHERE brand = '华为' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT product_name AS 商品名称 FROM dim_product WHERE brand = '华为'",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "GMV",
+        "下单金额"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 106,
+      "question": "有哪些商品的标价低于 3000 元",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.12,
+      "sql": "SELECT product_name AS 商品名称 FROM dim_product WHERE price < 3000 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT product_name AS 商品名称 FROM dim_product WHERE price < 3000",
+      "metric_candidates": [
+        "客单价",
+        "GMV",
+        "订单量"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    }
+  ],
+  "valid": true,
+  "settings": {
+    "model": "qwen-plus",
+    "local": true,
+    "check_metric_conditions": true,
+    "max_retries": 2,
+    "embedding_model": "text-embedding-v3",
+    "embedding_dim": 512,
+    "llm_timeout": 60.0,
+    "questions": "eval/metric-selection-regression.yaml"
+  }
+}

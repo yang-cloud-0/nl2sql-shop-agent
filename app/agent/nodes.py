@@ -7,9 +7,16 @@ from langgraph.types import interrupt
 
 from ..db import explain, run_query
 from ..llm import ask_json, ask_text
+from . import prompts
 from .guard import UnsafeSQLError, enforce_readonly
 from .metric_check import missing_conditions
-from . import prompts
+from .metric_intent import (
+    all_order_states,
+    catalog_only,
+    explicit_order_count,
+    explicit_order_scope,
+    mentions_metric,
+)
 from .progress import emit
 from .state import Context, QueryState
 
@@ -76,6 +83,9 @@ async def recall_metric(state: QueryState, runtime: Runtime[Context]) -> dict:
     from ..stores import METRIC_COLLECTION
 
     hits = await _vector_recall(runtime, METRIC_COLLECTION, state["keywords"], runtime.context.settings.metric_top_k)
+    explicit = explicit_order_count(state["question"], runtime.context.repo)
+    if explicit and explicit.name not in hits:
+        hits.insert(0, explicit.name)
     emit("recall_metric", "success", "、".join(hits) or "无")
     return {"metric_hits": hits}
 
@@ -195,29 +205,65 @@ async def filter_table(state: QueryState, runtime: Runtime[Context]) -> dict:
         emit("filter_table", "running", f"筛选失败，保留全部候选：{exc}")
         selection = {}
     kept = prune_tables(tables, selection)
+    explicit = explicit_order_count(state["question"], runtime.context.repo)
+    if explicit:
+        required = {t["name"]: [c["name"] for c in t["columns"]] for t in kept}
+        for column_id in explicit.relevant_columns:
+            column = runtime.context.repo.columns[column_id]
+            required.setdefault(column.table, []).append(column.name)
+        kept = prune_tables(tables, required)
     emit("filter_table", "success", "、".join(f"{t['name']}({len(t['columns'])})" for t in kept))
     return {"table_infos": kept}
 
 
 async def filter_metric(state: QueryState, runtime: Runtime[Context]) -> dict:
     emit("filter_metric", "running")
+    question = state["question"]
+    repo = runtime.context.repo
     metrics = state.get("metric_infos", [])
-    if not metrics:
-        emit("filter_metric", "success", "无候选指标")
-        return {"metric_infos": []}
     by_name = {m["name"]: m for m in metrics}
-    listing = "\n".join(f"- {m['name']}：{m['description']}" for m in metrics)
+    order_count = explicit_order_count(question, repo)
+    other_mentioned = any(m != order_count and mentions_metric(question, m) for m in repo.metrics.values())
+    if catalog_only(question, repo):
+        emit("filter_metric", "success", "商品目录，未应用订单指标")
+        return {"metric_infos": []}
+    if all_order_states(question):
+        # 用户给出了范围，只保留题干明确要求的指标，避免套用默认的支付口径。
+        by_name = {name: info for name, info in by_name.items() if mentions_metric(question, repo.metrics[name])}
+    if order_count:
+        info = by_name[order_count.name]
+        if explicit_order_scope(question):
+            info = {**info, "condition": "", "description": "按用户指定的订单状态范围统计订单数"}
+        by_name[order_count.name] = info
+        if not other_mentioned:
+            emit("filter_metric", "success", order_count.name)
+            return {"metric_infos": [info]}
+    if not by_name:
+        emit("filter_metric", "success", "无适用指标")
+        return {"metric_infos": []}
+    if all_order_states(question):
+        by_name = {
+            name: {**info, "condition": "", "description": "按用户指定的订单状态范围计算"}
+            if info["condition"].startswith("fact_order.status =") else info
+            for name, info in by_name.items()
+        }
+    listing = "\n".join(f"- {m['name']}：{m['description']}" for m in by_name.values())
     try:
-        reply = await ask_json(runtime.context.llm, prompts.FILTER_METRIC.format(question=state["question"], metrics=listing))
+        reply = await ask_json(runtime.context.llm, prompts.FILTER_METRIC.format(question=question, metrics=listing))
     except Exception:
-        reply = {"selected": list(by_name)}
+        reply = {}
     if isinstance(reply, list):  # 兼容模型只回了数组
         reply = {"selected": reply}
-    names = [str(n) for n in reply.get("selected") or [] if str(n) in by_name]  # 只保留真实存在的指标
+    if not isinstance(reply, dict):
+        reply = {}
+    selection = reply.get("selected")
+    names = [n for n in selection if isinstance(n, str) and n in by_name] if isinstance(selection, list) else []
 
     clarify = reply.get("clarify")
     if isinstance(clarify, dict):
-        options = [o for o in clarify.get("options", []) if o in by_name]
+        offered = clarify.get("options")
+        options = list(dict.fromkeys(o for o in offered if isinstance(o, str) and o in by_name
+                                     and (not order_count or o != order_count.name))) if isinstance(offered, list) else []
         if len(options) >= 2:
             # 口径有歧义：暂停整张图，把问题抛给用户。
             # interrupt 的返回值就是用户通过 Command(resume=...) 传回来的选择；
@@ -225,7 +271,9 @@ async def filter_metric(state: QueryState, runtime: Runtime[Context]) -> dict:
             emit("filter_metric", "running", "口径有歧义，等待用户确认")
             choice = interrupt({"question": clarify.get("question") or "请选择统计口径", "options": options})
             names = [choice] if choice in by_name else options[:1]
-    kept = [by_name[n] for n in names]
+    if order_count:
+        names.insert(0, order_count.name)
+    kept = [by_name[n] for n in dict.fromkeys(names)]
     emit("filter_metric", "success", "、".join(m["name"] for m in kept) or "无")
     return {"metric_infos": kept}
 
@@ -240,6 +288,15 @@ def _metrics_text(metric_infos: list[dict]) -> str:
         f"- {m['name']} = {m['expression']}" + (f"，过滤条件：{m['condition']}" if m["condition"] else "") + f"（{m['description']}）"
         for m in metric_infos
     )
+
+
+def _question_scope(state: QueryState, runtime: Runtime[Context]) -> str:
+    question = state["question"]
+    if all_order_states(question):
+        return "\n本题覆盖所有订单状态。除非用户明确要求按状态分组或计算某个状态的指标，否则不要按订单状态过滤。"
+    if catalog_only(question, runtime.context.repo):
+        return "\n本题只查商品目录，使用 dim_product，无须连接订单表。用户只问有哪些商品时，只返回商品名称。"
+    return ""
 
 
 async def add_extra_context(state: QueryState, runtime: Runtime[Context]) -> dict:
@@ -279,7 +336,7 @@ async def generate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
         metrics=_metrics_text(state.get("metric_infos", [])),
         **ec,
     )
-    sql = (await ask_text(runtime.context.llm, prompt)).rstrip(";").strip()
+    sql = (await ask_text(runtime.context.llm, prompt + _question_scope(state, runtime))).rstrip(";").strip()
     emit("generate_sql", "success", sql)
     return {"sql": sql}
 
@@ -335,7 +392,7 @@ async def correct_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
         error=state["error"],
         dialect=state["extra_context"]["dialect"],
     )
-    sql = (await ask_text(runtime.context.llm, prompt)).rstrip(";").strip()
+    sql = (await ask_text(runtime.context.llm, prompt + _question_scope(state, runtime))).rstrip(";").strip()
     retries = state.get("retries", 0) + 1
     emit("correct_sql", "success", f"第 {retries} 次纠错：{sql}")
     return {"sql": sql, "retries": retries}

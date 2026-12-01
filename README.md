@@ -25,7 +25,7 @@ pytest -q                          # 40 个离线测试，无需启动外部服�
 
 docker compose up -d               # MySQL 8 + Qdrant + Elasticsearch
 cp .env.example .env               # 填 LLM_API_KEY（任意 OpenAI 兼容端点）
-DW_ADMIN_URL=mysql+aiomysql://root:root123@127.0.0.1:3306/shop_dw python -m scripts.build_meta   # 离线建库
+DW_ADMIN_URL='mysql+aiomysql://<admin-user>:<password>@127.0.0.1:3306/shop_dw' python -m scripts.build_meta   # 替换占位符后离线建库
 uvicorn app.main:app --reload      # 打开 http://127.0.0.1:8000
 
 INTEGRATION=1 pytest tests/test_integration.py -q   # 在真实依赖上跑集成测试（不需要模型）
@@ -161,6 +161,8 @@ v2 评测的 9 道错题里，有 4 道（#4、#25、#29、#34）SQL 都能执�
 
 **真实模型复测（2026-12-01）**。用 `qwen-plus` 在同一代码和同一套 40 题上分别关闭与开启检查，两组都答对 31 题，错题与历史 v2 完全相同。四道漏条件题均未修复。新增诊断发现四题都召回了「订单量」，却在指标筛选时被丢掉。开启检查还把商品查询 #28 拦到重试耗尽，使 SQL 可执行数从 40 降到 39。[测试条件、逐题 SQL 和诊断](eval/records/2026-12-01-metric-ab/README.md)。
 
+**随后修复指标筛选**。按元数据保留显式订单量，尊重用户给出的订单状态范围，并让纯商品目录查询绕过订单指标。同样开启检查，原 40 题从 **31/40 提升到 36/40**，原漏条件的四题全部答对，#28 恢复执行并答对。#23 在加入仅有取消订单的新用户后，修复前后分别返回 60 和 61，标准答案为 61。[完整复测、6 道独立回归题和逐题 SQL](eval/records/2026-12-01-metric-selection/README.md)。
+
 ## 分阶段提交与学习笔记
 
 每个提交只完成一个子任务，可以用 `git checkout <hash>` 回到任意阶段，看当时的代码。
@@ -189,7 +191,7 @@ v2 评测的 9 道错题里，有 4 道（#4、#25、#29、#34）SQL 都能执�
 
 ## 已知局限
 
-- 指标条件检查依赖模型筛选出来的指标。最新的真实模型 A/B 中，开启组有两道题触发纠错，四道原漏条件题仍未触发，另有一道商品查询被错误拦截。
+- 指标筛选对显式订单量和常见商品目录、状态范围措辞有确定规则。其他指标仍依赖召回和模型筛选。最新版 40 题仍有 4 题因计数对象或结果形状不符而判错。
 - checkpointer 是内存版，进程重启后会话就丢了；多实例部署要换成 Redis 或 Postgres 版本。
 - 没有做接口限流和鉴权。
 - 无密钥时用的哈希向量只能匹配字面，换成真实 Embedding（如 text-embedding-v3）后召回效果才有意义。

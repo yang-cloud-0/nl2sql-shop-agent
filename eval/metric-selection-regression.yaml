@@ -1,0 +1,19 @@
+# 指标筛选边界用例。单独运行，与原 40 题的成绩分别统计。
+- id: 101
+  question: 按品类统计订单量
+  gold_sql: SELECT p.category, COUNT(*) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category
+- id: 102
+  question: 北京的单量是多少
+  gold_sql: SELECT COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '北京'
+- id: 103
+  question: 各城市的订单数是多少，订单状态不限
+  gold_sql: SELECT u.city, COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id GROUP BY u.city
+- id: 104
+  question: 有多少位用户在 2026 年 10 月下过单，不管订单状态
+  gold_sql: SELECT COUNT(DISTINCT user_id) FROM fact_order WHERE order_date >= '2026-10-01' AND order_date < '2026-11-01'
+- id: 105
+  question: 华为有哪些商品
+  gold_sql: SELECT product_name FROM dim_product WHERE brand = '华为'
+- id: 106
+  question: 有哪些商品的标价低于 3000 元
+  gold_sql: SELECT product_name FROM dim_product WHERE price < 3000

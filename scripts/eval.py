@@ -24,6 +24,7 @@ async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", required=True)
     parser.add_argument("--max-retries", type=int, default=None)
+    parser.add_argument("--questions", type=Path, default=Path("eval/questions.yaml"), help="指定独立题集文件")
     parser.add_argument("--limit", type=int, default=None, help="只跑前 N 题，调试用")
     parser.add_argument("--only", help="按逗号分隔题号，仅重跑指定用例")
     parser.add_argument("--local", action="store_true", help="不连 Docker 依赖，用本地内存实现")
@@ -31,7 +32,7 @@ async def main() -> int:
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit 必须大于 0")
-    cases = load_cases()
+    cases = load_cases(args.questions)
     if args.only:
         try:
             ids = {int(item) for item in args.only.split(",")}
@@ -69,6 +70,7 @@ async def main() -> int:
             "embedding_model": ctx.settings.embedding_model,
             "embedding_dim": ctx.settings.embedding_dim,
             "llm_timeout": ctx.settings.llm_timeout,
+            "questions": args.questions.as_posix(),
         }
     finally:
         ctx.settings.check_metric_conditions = original_metric_check
