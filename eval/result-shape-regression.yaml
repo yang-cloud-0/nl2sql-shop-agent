@@ -1,0 +1,19 @@
+# 按计数对象和结果结构补充的独立回归题，不计入原 40 题。
+- id: 201
+  question: 有多少位用户成功购买过 iPhone 17
+  gold_sql: SELECT COUNT(DISTINCT o.user_id) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.product_name = 'iPhone 17'
+- id: 202
+  question: 北京有多少用户下过单，不管订单状态
+  gold_sql: SELECT COUNT(DISTINCT o.user_id) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE u.city = '北京'
+- id: 203
+  question: 华为 Mate 70 有多少笔已支付订单
+  gold_sql: SELECT COUNT(*) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.product_name = '华为 Mate 70'
+- id: 204
+  question: 男性和女性用户的退款订单数分别是多少
+  gold_sql: SELECT u.gender, COUNT(*) FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已退款' GROUP BY u.gender
+- id: 205
+  question: 订单量排名前 2 的品牌有哪些
+  gold_sql: SELECT p.brand FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand ORDER BY COUNT(*) DESC LIMIT 2
+- id: 206
+  question: 2026 年每月有多少笔已取消订单
+  gold_sql: SELECT SUBSTR(order_date, 1, 7), COUNT(*) FROM fact_order WHERE status = '已取消' AND order_date >= '2026-01-01' AND order_date < '2027-01-01' GROUP BY SUBSTR(order_date, 1, 7)

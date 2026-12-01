@@ -1,0 +1,158 @@
+{
+  "tag": "2026-12-01-nl2sql-result-shape-regression",
+  "total": 6,
+  "executable_rate": 1.0,
+  "accuracy": 1.0,
+  "corrections_triggered": 0,
+  "clarify_count": 1,
+  "avg_seconds": 6.005,
+  "cases": [
+    {
+      "id": 201,
+      "question": "有多少位用户成功购买过 iPhone 17",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.06,
+      "sql": "SELECT COUNT(DISTINCT fact_order.user_id) AS 用户数 FROM fact_order JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_product.product_name = 'iPhone 17' AND fact_order.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fact_order.user_id) AS 用户数\nFROM fact_order\nJOIN dim_product ON fact_order.product_id = dim_product.product_id\nWHERE dim_product.product_name = 'iPhone 17' AND fact_order.status = '已支付'",
+      "metric_candidates": [
+        "订单量",
+        "GMV",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 202,
+      "question": "北京有多少用户下过单，不管订单状态",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.87,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 北京下单用户数 FROM dim_user AS du JOIN fact_order AS fo ON du.user_id = fo.user_id WHERE du.city = '北京' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 北京下单用户数\nFROM dim_user du\nJOIN fact_order fo ON du.user_id = fo.user_id\nWHERE du.city = '北京'",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "下单金额",
+        "GMV"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 203,
+      "question": "华为 Mate 70 有多少笔已支付订单",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.16,
+      "sql": "SELECT COUNT(fact_order.order_id) AS 订单量 FROM fact_order JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE fact_order.status = '已支付' AND dim_product.brand = '华为' AND dim_product.product_name = '华为 Mate 70' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(fact_order.order_id) AS 订单量\nFROM fact_order\nJOIN dim_product ON fact_order.product_id = dim_product.product_id\nWHERE fact_order.status = '已支付' AND dim_product.brand = '华为' AND dim_product.product_name = '华为 Mate 70'",
+      "metric_candidates": [
+        "订单量",
+        "GMV",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 204,
+      "question": "男性和女性用户的退款订单数分别是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.82,
+      "sql": "SELECT u.gender AS 性别, COUNT(o.order_id) AS 退款订单数 FROM dim_user AS u INNER JOIN fact_order AS o ON u.user_id = o.user_id WHERE o.status = '已退款' GROUP BY u.gender LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT u.gender AS 性别, COUNT(o.order_id) AS 退款订单数\nFROM dim_user u\nINNER JOIN fact_order o ON u.user_id = o.user_id\nWHERE o.status = '已退款'\nGROUP BY u.gender",
+      "metric_candidates": [
+        "订单量",
+        "退款率",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 205,
+      "question": "订单量排名前 2 的品牌有哪些",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.8,
+      "sql": "SELECT brand AS 品牌 FROM dim_product AS dp JOIN fact_order AS fo ON dp.product_id = fo.product_id WHERE fo.status = '已支付' GROUP BY brand ORDER BY COUNT(fo.order_id) DESC LIMIT 2",
+      "error": null,
+      "first_sql": "SELECT brand AS 品牌\nFROM dim_product dp\nJOIN fact_order fo ON dp.product_id = fo.product_id\nWHERE fo.status = '已支付'\nGROUP BY brand\nORDER BY COUNT(fo.order_id) DESC\nLIMIT 2",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null
+    },
+    {
+      "id": 206,
+      "question": "2026 年每月有多少笔已取消订单",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": true,
+      "seconds": 8.32,
+      "sql": "SELECT STRFTIME('%Y-%m', order_date) AS 月份, COUNT(order_id) AS 已取消订单数 FROM fact_order WHERE status = '已取消' AND STRFTIME('%Y', order_date) = '2026' GROUP BY STRFTIME('%Y-%m', order_date) ORDER BY 月份 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', order_date) AS 月份, COUNT(order_id) AS 已取消订单数\nFROM fact_order\nWHERE status = '已取消' AND strftime('%Y', order_date) = '2026'\nGROUP BY strftime('%Y-%m', order_date)\nORDER BY 月份",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null
+    }
+  ],
+  "valid": true,
+  "settings": {
+    "model": "qwen-plus",
+    "local": true,
+    "check_metric_conditions": true,
+    "max_retries": 2,
+    "embedding_model": "text-embedding-v3",
+    "embedding_dim": 512,
+    "llm_timeout": 60.0,
+    "questions": "eval/result-shape-regression.yaml"
+  }
+}

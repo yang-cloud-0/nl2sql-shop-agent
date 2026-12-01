@@ -16,8 +16,10 @@ from .metric_intent import (
     explicit_order_count,
     explicit_order_scope,
     mentions_metric,
+    purchaser_count_only,
 )
 from .progress import emit
+from .result_shape import directly_counts_order_rows, result_shape_notes
 from .state import Context, QueryState
 
 
@@ -227,6 +229,9 @@ async def filter_metric(state: QueryState, runtime: Runtime[Context]) -> dict:
     if catalog_only(question, repo):
         emit("filter_metric", "success", "商品目录，未应用订单指标")
         return {"metric_infos": []}
+    if purchaser_count_only(question, repo):
+        emit("filter_metric", "success", "统计去重用户，未应用订单指标")
+        return {"metric_infos": []}
     if all_order_states(question):
         # 用户给出了范围，只保留题干明确要求的指标，避免套用默认的支付口径。
         by_name = {name: info for name, info in by_name.items() if mentions_metric(question, repo.metrics[name])}
@@ -292,11 +297,17 @@ def _metrics_text(metric_infos: list[dict]) -> str:
 
 def _question_scope(state: QueryState, runtime: Runtime[Context]) -> str:
     question = state["question"]
+    repo = runtime.context.repo
+    notes = result_shape_notes(question)
+    if purchaser_count_only(question, repo):
+        notes.append("统计的是买过或下过单的独立用户。同一用户有多笔订单只计一次，使用 COUNT(DISTINCT fact_order.user_id) 或先按用户去重再计数。")
+        if "成功购买" in question or "购买成功" in question:
+            notes.append("成功购买对应 status = '已支付'，用户明确指定状态范围时按用户要求。")
     if all_order_states(question):
-        return "\n本题覆盖所有订单状态。除非用户明确要求按状态分组或计算某个状态的指标，否则不要按订单状态过滤。"
-    if catalog_only(question, runtime.context.repo):
-        return "\n本题只查商品目录，使用 dim_product，无须连接订单表。用户只问有哪些商品时，只返回商品名称。"
-    return ""
+        notes.append("本题覆盖所有订单状态。除非用户明确要求按状态分组或计算某个状态的指标，否则不要按订单状态过滤。")
+    if catalog_only(question, repo):
+        notes.append("本题只查商品目录，使用 dim_product，无须连接订单表。用户只问有哪些商品时，只返回商品名称。")
+    return "\n" + "\n".join(notes) if notes else ""
 
 
 async def add_extra_context(state: QueryState, runtime: Runtime[Context]) -> dict:
@@ -368,6 +379,10 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
             msg = f"已纠错 {retries} 次仍未通过校验：{msg}"
         emit("validate_sql", "error", msg)
         return {"error": msg}
+    if purchaser_count_only(state["question"], ctx.repo) and directly_counts_order_rows(safe_sql, dialect):
+        msg = "问题统计独立用户，但 SQL 直接对订单行或订单 ID 计数。请按 user_id 去重后计数。"
+        emit("validate_sql", "error", msg)
+        return {"error": msg, "metric_issue": False}
     # 第三步：指标口径检查。前两步只能发现“SQL 写不对”，发现不了“SQL 能跑但口径算错”
     if ctx.settings.check_metric_conditions:
         problems = missing_conditions(safe_sql, state.get("metric_infos", []), dialect)
