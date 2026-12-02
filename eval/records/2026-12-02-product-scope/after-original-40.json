@@ -1,0 +1,2576 @@
+{
+  "tag": "2026-12-02-category-40",
+  "total": 40,
+  "executable_rate": 1.0,
+  "accuracy": 0.975,
+  "corrections_triggered": 0,
+  "clarify_count": 1,
+  "avg_seconds": 5.199,
+  "cases": [
+    {
+      "id": 1,
+      "question": "2026 年一共有多少笔已支付订单",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.45,
+      "sql": "SELECT COUNT(*) AS 订单数量 FROM fact_order WHERE status = '已支付' AND STRFTIME('%Y', order_date) = '2026' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(*) AS 订单数量\nFROM fact_order\nWHERE status = '已支付' AND strftime('%Y', order_date) = '2026'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年一共有多少笔已支付订单",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "订单数量"
+        ],
+        "rows": [
+          [
+            640
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            640
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 2,
+      "question": "2026 年的 GMV 是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.5,
+      "sql": "SELECT SUM(amount) AS \"GMV\" FROM fact_order WHERE status = '已支付' AND STRFTIME('%Y', order_date) = '2026' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(amount) AS \"GMV\" FROM fact_order WHERE status = '已支付' AND strftime('%Y', order_date) = '2026'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年的 GMV 是多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "GMV"
+        ],
+        "rows": [
+          [
+            3386497.05
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(amount), 2)"
+        ],
+        "rows": [
+          [
+            3386497.05
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 3,
+      "question": "各大区的 GMV 分别是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.97,
+      "sql": "SELECT du.region AS 大区, SUM(fo.amount) AS GMV FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' GROUP BY du.region LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT du.region AS 大区, SUM(fo.amount) AS GMV\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE fo.status = '已支付'\nGROUP BY du.region",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "各大区的 GMV 分别是多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "大区",
+          "GMV"
+        ],
+        "rows": [
+          [
+            "华东",
+            1240075.05
+          ],
+          [
+            "华北",
+            588001.9
+          ],
+          [
+            "华南",
+            519766.85
+          ],
+          [
+            "西北",
+            622535.75
+          ],
+          [
+            "西南",
+            416117.5
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "region",
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            "华东",
+            1240075.05
+          ],
+          [
+            "华北",
+            588001.9
+          ],
+          [
+            "华南",
+            519766.85
+          ],
+          [
+            "西北",
+            622535.75
+          ],
+          [
+            "西南",
+            416117.5
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 4,
+      "question": "各城市的订单量",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.73,
+      "sql": "SELECT du.city AS 城市, COUNT(fo.order_id) AS 订单量 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' GROUP BY du.city LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT du.city AS 城市, COUNT(fo.order_id) AS 订单量\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE fo.status = '已支付'\nGROUP BY du.city",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "各城市的订单量",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "城市",
+          "订单量"
+        ],
+        "rows": [
+          [
+            "上海",
+            139
+          ],
+          [
+            "北京",
+            112
+          ],
+          [
+            "广州",
+            56
+          ],
+          [
+            "成都",
+            81
+          ],
+          [
+            "杭州",
+            100
+          ],
+          [
+            "深圳",
+            52
+          ],
+          [
+            "银川",
+            100
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "city",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "上海",
+            139
+          ],
+          [
+            "北京",
+            112
+          ],
+          [
+            "广州",
+            56
+          ],
+          [
+            "成都",
+            81
+          ],
+          [
+            "杭州",
+            100
+          ],
+          [
+            "深圳",
+            52
+          ],
+          [
+            "银川",
+            100
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 5,
+      "question": "2026 年 10 月的 GMV",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.21,
+      "sql": "SELECT SUM(amount) AS GMV FROM fact_order WHERE status = '已支付' AND order_date >= '2026-10-01' AND order_date <= '2026-10-31' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(amount) AS GMV FROM fact_order WHERE status = '已支付' AND order_date >= '2026-10-01' AND order_date <= '2026-10-31'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 10 月的 GMV",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "GMV"
+        ],
+        "rows": [
+          [
+            376754.8
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(amount), 2)"
+        ],
+        "rows": [
+          [
+            376754.8
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 6,
+      "question": "2026 年 10 月北京的 GMV 是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.83,
+      "sql": "SELECT SUM(t1.amount) AS \"GMV\" FROM fact_order AS t1 JOIN dim_user AS t2 ON t1.user_id = t2.user_id WHERE t1.order_date >= '2026-10-01' AND t1.order_date <= '2026-10-31' AND t2.city = '北京' AND t1.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t1.amount) AS \"GMV\"\nFROM fact_order t1\nJOIN dim_user t2 ON t1.user_id = t2.user_id\nWHERE t1.order_date >= '2026-10-01' \n  AND t1.order_date <= '2026-10-31'\n  AND t2.city = '北京'\n  AND t1.status = '已支付'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 10 月北京的 GMV 是多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "GMV"
+        ],
+        "rows": [
+          [
+            42314.2
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            42314.2
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 7,
+      "question": "华南大区 2026 年 10 月的 GMV",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.66,
+      "sql": "SELECT SUM(t1.amount) AS \"GMV\" FROM fact_order AS t1 JOIN dim_user AS t2 ON t1.user_id = t2.user_id WHERE t2.region = '华南' AND t1.order_date >= '2026-10-01' AND t1.order_date <= '2026-10-31' AND t1.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t1.amount) AS \"GMV\"\nFROM fact_order t1\nJOIN dim_user t2 ON t1.user_id = t2.user_id\nWHERE t2.region = '华南'\n  AND t1.order_date >= '2026-10-01'\n  AND t1.order_date <= '2026-10-31'\n  AND t1.status = '已支付'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "华南大区 2026 年 10 月的 GMV",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "GMV"
+        ],
+        "rows": [
+          [
+            37841.85
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            37841.85
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 8,
+      "question": "各品类的 GMV",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.37,
+      "sql": "SELECT dp.category AS 品类, SUM(fo.amount) AS GMV FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' GROUP BY dp.category LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT dp.category AS 品类, SUM(fo.amount) AS GMV\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\nGROUP BY dp.category",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "各品类的 GMV",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "品类",
+          "GMV"
+        ],
+        "rows": [
+          [
+            "家电",
+            605309.25
+          ],
+          [
+            "手机",
+            1350736.05
+          ],
+          [
+            "服饰",
+            96504.7
+          ],
+          [
+            "电脑",
+            1315426.25
+          ],
+          [
+            "食品",
+            18520.8
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "category",
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            "家电",
+            605309.25
+          ],
+          [
+            "手机",
+            1350736.05
+          ],
+          [
+            "服饰",
+            96504.7
+          ],
+          [
+            "电脑",
+            1315426.25
+          ],
+          [
+            "食品",
+            18520.8
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 9,
+      "question": "GMV 最高的品牌是哪个",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.52,
+      "sql": "SELECT d.brand AS 品牌 FROM dim_product AS d JOIN fact_order AS f ON d.product_id = f.product_id WHERE f.status = '已支付' GROUP BY d.brand ORDER BY SUM(f.amount) DESC LIMIT 1",
+      "error": null,
+      "first_sql": "SELECT d.brand AS 品牌\nFROM dim_product d\nJOIN fact_order f ON d.product_id = f.product_id\nWHERE f.status = '已支付'\nGROUP BY d.brand\nORDER BY SUM(f.amount) DESC\nLIMIT 1",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "GMV 最高的品牌是哪个",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "品牌"
+        ],
+        "rows": [
+          [
+            "苹果"
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "brand"
+        ],
+        "rows": [
+          [
+            "苹果"
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 10,
+      "question": "2026 年每个月的 GMV",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.91,
+      "sql": "SELECT STRFTIME('%Y-%m', order_date) AS 月份, SUM(amount) AS GMV FROM fact_order WHERE status = '已支付' AND STRFTIME('%Y', order_date) = '2026' GROUP BY STRFTIME('%Y-%m', order_date) ORDER BY 月份 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', order_date) AS 月份, SUM(amount) AS GMV FROM fact_order WHERE status = '已支付' AND strftime('%Y', order_date) = '2026' GROUP BY strftime('%Y-%m', order_date) ORDER BY 月份",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年每个月的 GMV",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "月份",
+          "GMV"
+        ],
+        "rows": [
+          [
+            "2026-01",
+            305149.85
+          ],
+          [
+            "2026-02",
+            277312.2
+          ],
+          [
+            "2026-03",
+            378816.55
+          ],
+          [
+            "2026-04",
+            176974.45
+          ],
+          [
+            "2026-05",
+            407070.35
+          ],
+          [
+            "2026-06",
+            359999.1
+          ],
+          [
+            "2026-07",
+            351716.05
+          ],
+          [
+            "2026-08",
+            255497.25
+          ],
+          [
+            "2026-09",
+            287718.05
+          ],
+          [
+            "2026-10",
+            376754.8
+          ],
+          [
+            "2026-11",
+            209488.4
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(order_date, 1, 7)",
+          "ROUND(SUM(amount), 2)"
+        ],
+        "rows": [
+          [
+            "2026-01",
+            305149.85
+          ],
+          [
+            "2026-02",
+            277312.2
+          ],
+          [
+            "2026-03",
+            378816.55
+          ],
+          [
+            "2026-04",
+            176974.45
+          ],
+          [
+            "2026-05",
+            407070.35
+          ],
+          [
+            "2026-06",
+            359999.1
+          ],
+          [
+            "2026-07",
+            351716.05
+          ],
+          [
+            "2026-08",
+            255497.25
+          ],
+          [
+            "2026-09",
+            287718.05
+          ],
+          [
+            "2026-10",
+            376754.8
+          ],
+          [
+            "2026-11",
+            209488.4
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 11,
+      "question": "客单价是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.36,
+      "sql": "SELECT SUM(amount) * 1.0 / COUNT(order_id) AS \"客单价\" FROM fact_order WHERE status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(amount) * 1.0 / COUNT(order_id) AS \"客单价\" FROM fact_order WHERE status = '已支付'",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "下单金额",
+        "GMV"
+      ],
+      "selected_metrics": [
+        "客单价"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "客单价是多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "客单价"
+        ],
+        "rows": [
+          [
+            5291.401640624999
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(amount) / COUNT(order_id), 2)"
+        ],
+        "rows": [
+          [
+            5291.4
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 12,
+      "question": "各大区的客单价",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.94,
+      "sql": "SELECT dim_user.region AS 大区, SUM(fact_order.amount) / COUNT(fact_order.order_id) AS 客单价 FROM fact_order JOIN dim_user ON fact_order.user_id = dim_user.user_id WHERE fact_order.status = '已支付' GROUP BY dim_user.region LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT dim_user.region AS 大区, SUM(fact_order.amount) / COUNT(fact_order.order_id) AS 客单价\nFROM fact_order\nJOIN dim_user ON fact_order.user_id = dim_user.user_id\nWHERE fact_order.status = '已支付'\nGROUP BY dim_user.region",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "下单金额",
+        "GMV"
+      ],
+      "selected_metrics": [
+        "客单价"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "各大区的客单价",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "大区",
+          "客单价"
+        ],
+        "rows": [
+          [
+            "华东",
+            5188.598535564854
+          ],
+          [
+            "华北",
+            5250.0169642857145
+          ],
+          [
+            "华南",
+            4812.656018518518
+          ],
+          [
+            "西北",
+            6225.3575
+          ],
+          [
+            "西南",
+            5137.253086419753
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "region",
+          "ROUND(SUM(o.amount) / COUNT(o.order_id), 2)"
+        ],
+        "rows": [
+          [
+            "华东",
+            5188.6
+          ],
+          [
+            "华北",
+            5250.02
+          ],
+          [
+            "华南",
+            4812.66
+          ],
+          [
+            "西北",
+            6225.36
+          ],
+          [
+            "西南",
+            5137.25
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 13,
+      "question": "整体退款率是多少",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.02,
+      "sql": "SELECT CAST(SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(order_id) AS \"整体退款率\" FROM fact_order LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT CAST(SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(order_id) AS \"整体退款率\" FROM fact_order",
+      "metric_candidates": [
+        "退款率",
+        "下单金额",
+        "订单量",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "退款率"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "整体退款率是多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "整体退款率"
+        ],
+        "rows": [
+          [
+            10.25
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(1.0 * SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) / COUNT(order_id), 4)"
+        ],
+        "rows": [
+          [
+            0.1025
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 14,
+      "question": "各品类的退款率",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.32,
+      "sql": "SELECT dp.category AS 品类, CAST(SUM(CASE WHEN fo.status = '已退款' THEN 1 ELSE 0 END) AS REAL) / COUNT(fo.order_id) AS 退款率 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id GROUP BY dp.category LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT \n  dp.category AS 品类,\n  CAST(SUM(CASE WHEN fo.status = '已退款' THEN 1 ELSE 0 END) AS REAL) / COUNT(fo.order_id) AS 退款率\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nGROUP BY dp.category",
+      "metric_candidates": [
+        "退款率",
+        "下单金额",
+        "订单量",
+        "客单价",
+        "GMV"
+      ],
+      "selected_metrics": [
+        "退款率"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "各品类的退款率",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "品类",
+          "退款率"
+        ],
+        "rows": [
+          [
+            "家电",
+            0.07633587786259542
+          ],
+          [
+            "手机",
+            0.12440191387559808
+          ],
+          [
+            "服饰",
+            0.1038961038961039
+          ],
+          [
+            "电脑",
+            0.12244897959183673
+          ],
+          [
+            "食品",
+            0.07547169811320754
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "category",
+          "ROUND(1.0 * SUM(CASE WHEN o.status = '已退款' THEN 1 ELSE 0 END) / COUNT(o.order_id), 4)"
+        ],
+        "rows": [
+          [
+            "家电",
+            0.0763
+          ],
+          [
+            "手机",
+            0.1244
+          ],
+          [
+            "服饰",
+            0.1039
+          ],
+          [
+            "电脑",
+            0.1224
+          ],
+          [
+            "食品",
+            0.0755
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 15,
+      "question": "已取消的订单有多少笔",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": true,
+      "seconds": 6.75,
+      "sql": "SELECT COUNT(order_id) AS 已取消的订单数 FROM fact_order WHERE status = '已取消' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(order_id) AS 已取消的订单数 FROM fact_order WHERE status = '已取消'",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "下单金额",
+        "退款率",
+        "GMV"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "已取消的订单有多少笔",
+      "clarification_answer": "订单量",
+      "returned": {
+        "columns": [
+          "已取消的订单数"
+        ],
+        "rows": [
+          [
+            78
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            78
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 16,
+      "question": "已支付订单里销量最高的商品是哪个",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.54,
+      "sql": "SELECT dp.product_name AS 商品名称 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' GROUP BY dp.product_name ORDER BY SUM(fo.quantity) DESC LIMIT 1",
+      "error": null,
+      "first_sql": "SELECT dp.product_name AS 商品名称\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\nGROUP BY dp.product_name\nORDER BY SUM(fo.quantity) DESC\nLIMIT 1",
+      "metric_candidates": [
+        "订单量",
+        "GMV",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "已支付订单里销量最高的商品是哪个",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "商品名称"
+        ],
+        "rows": [
+          [
+            "蒙牛纯牛奶整箱"
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "product_name"
+        ],
+        "rows": [
+          [
+            "蒙牛纯牛奶整箱"
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 17,
+      "question": "苹果品牌的 GMV",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.6,
+      "sql": "SELECT SUM(t2.amount) AS \"GMV\" FROM dim_product AS t1 JOIN fact_order AS t2 ON t1.product_id = t2.product_id WHERE t1.brand = '苹果' AND t2.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t2.amount) AS \"GMV\"\nFROM dim_product t1\nJOIN fact_order t2 ON t1.product_id = t2.product_id\nWHERE t1.brand = '苹果' AND t2.status = '已支付'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "苹果品牌的 GMV",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "GMV"
+        ],
+        "rows": [
+          [
+            1460665.65
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            1460665.65
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 18,
+      "question": "手机品类 2026 年第三季度的 GMV",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.03,
+      "sql": "SELECT SUM(t2.amount) AS GMV FROM dim_product AS t1 JOIN fact_order AS t2 ON t1.product_id = t2.product_id WHERE t1.category = '手机' AND t2.order_date BETWEEN '2026-07-01' AND '2026-09-30' AND t2.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t2.amount) AS GMV\nFROM dim_product t1\nJOIN fact_order t2 ON t1.product_id = t2.product_id\nWHERE t1.category = '手机'\n  AND t2.order_date BETWEEN '2026-07-01' AND '2026-09-30'\n  AND t2.status = '已支付'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "手机品类 2026 年第三季度的 GMV",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "GMV"
+        ],
+        "rows": [
+          [
+            378835.8
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            378835.8
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 19,
+      "question": "男性和女性用户的 GMV 分别是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.0,
+      "sql": "SELECT u.gender AS 性别, SUM(o.amount) AS GMV FROM dim_user AS u JOIN fact_order AS o ON u.user_id = o.user_id WHERE o.status = '已支付' GROUP BY u.gender LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT \n  u.gender AS 性别,\n  SUM(o.amount) AS GMV\nFROM dim_user u\nJOIN fact_order o ON u.user_id = o.user_id\nWHERE o.status = '已支付'\nGROUP BY u.gender",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "男性和女性用户的 GMV 分别是多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "性别",
+          "GMV"
+        ],
+        "rows": [
+          [
+            "女",
+            1533878.6
+          ],
+          [
+            "男",
+            1852618.45
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "gender",
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            "女",
+            1533878.6
+          ],
+          [
+            "男",
+            1852618.45
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 20,
+      "question": "一共有多少用户",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.68,
+      "sql": "SELECT COUNT(*) AS 用户数量 FROM dim_user LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(*) AS 用户数量 FROM dim_user",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "GMV",
+        "下单金额"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "一共有多少用户",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "用户数量"
+        ],
+        "rows": [
+          [
+            60
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            60
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 21,
+      "question": "各城市分别有多少用户",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.2,
+      "sql": "SELECT city AS 城市, COUNT(*) AS 用户数 FROM dim_user GROUP BY city LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT city AS 城市, COUNT(*) AS 用户数 FROM dim_user GROUP BY city",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "GMV",
+        "下单金额"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "各城市分别有多少用户",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "城市",
+          "用户数"
+        ],
+        "rows": [
+          [
+            "上海",
+            13
+          ],
+          [
+            "北京",
+            11
+          ],
+          [
+            "广州",
+            6
+          ],
+          [
+            "成都",
+            7
+          ],
+          [
+            "杭州",
+            8
+          ],
+          [
+            "深圳",
+            6
+          ],
+          [
+            "银川",
+            9
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "city",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "上海",
+            13
+          ],
+          [
+            "北京",
+            11
+          ],
+          [
+            "广州",
+            6
+          ],
+          [
+            "成都",
+            7
+          ],
+          [
+            "杭州",
+            8
+          ],
+          [
+            "深圳",
+            6
+          ],
+          [
+            "银川",
+            9
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 22,
+      "question": "2025 年注册的用户有多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.55,
+      "sql": "SELECT COUNT(*) AS 用户数量 FROM dim_user WHERE STRFTIME('%Y', register_date) = '2025' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(*) AS 用户数量 FROM dim_user WHERE strftime('%Y', register_date) = '2025'",
+      "metric_candidates": [
+        "订单量",
+        "GMV",
+        "客单价",
+        "下单金额"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "2025 年注册的用户有多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "用户数量"
+        ],
+        "rows": [
+          [
+            37
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            37
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 23,
+      "question": "有多少用户下过单（不论订单状态）",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.51,
+      "sql": "SELECT COUNT(DISTINCT user_id) AS 用户数 FROM fact_order LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT user_id) AS 用户数 FROM fact_order",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "客单价",
+        "GMV"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "有多少用户下过单（不论订单状态）",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "用户数"
+        ],
+        "rows": [
+          [
+            60
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT user_id)"
+        ],
+        "rows": [
+          [
+            60
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 24,
+      "question": "有多少用户成功购买过华为 Mate 70",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.41,
+      "sql": "SELECT COUNT(DISTINCT fact_order.user_id) AS 用户数 FROM fact_order JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE dim_product.brand = '华为' AND dim_product.product_name = '华为 Mate 70' AND fact_order.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fact_order.user_id) AS 用户数\nFROM fact_order\nJOIN dim_product ON fact_order.product_id = dim_product.product_id\nWHERE dim_product.brand = '华为' AND dim_product.product_name = '华为 Mate 70' AND fact_order.status = '已支付'",
+      "metric_candidates": [
+        "订单量",
+        "GMV",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "有多少用户成功购买过华为 Mate 70",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "用户数"
+        ],
+        "rows": [
+          [
+            34
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)"
+        ],
+        "rows": [
+          [
+            34
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 25,
+      "question": "银川用户的订单量",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.37,
+      "sql": "SELECT COUNT(fo.order_id) AS 订单量 FROM dim_user AS du JOIN fact_order AS fo ON du.user_id = fo.user_id WHERE du.city = '银川' AND fo.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(fo.order_id) AS 订单量\nFROM dim_user du\nJOIN fact_order fo ON du.user_id = fo.user_id\nWHERE du.city = '银川' AND fo.status = '已支付'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "银川用户的订单量",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "订单量"
+        ],
+        "rows": [
+          [
+            100
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            100
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 26,
+      "question": "已支付订单中每个品类卖了多少件",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.56,
+      "sql": "SELECT dp.category AS 品类, SUM(fo.quantity) AS 销售件数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' GROUP BY dp.category LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT dp.category AS 品类, SUM(fo.quantity) AS 销售件数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\nGROUP BY dp.category",
+      "metric_candidates": [
+        "订单量",
+        "GMV",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "已支付订单中每个品类卖了多少件",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "品类",
+          "销售件数"
+        ],
+        "rows": [
+          [
+            "家电",
+            183
+          ],
+          [
+            "手机",
+            249
+          ],
+          [
+            "服饰",
+            182
+          ],
+          [
+            "电脑",
+            196
+          ],
+          [
+            "食品",
+            205
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "category",
+          "SUM(o.quantity)"
+        ],
+        "rows": [
+          [
+            "家电",
+            183
+          ],
+          [
+            "手机",
+            249
+          ],
+          [
+            "服饰",
+            182
+          ],
+          [
+            "电脑",
+            196
+          ],
+          [
+            "食品",
+            205
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 27,
+      "question": "标价最高的商品是哪个",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.1,
+      "sql": "SELECT product_name AS 商品名称 FROM dim_product ORDER BY price DESC LIMIT 1",
+      "error": null,
+      "first_sql": "SELECT product_name AS 商品名称 FROM dim_product ORDER BY price DESC LIMIT 1",
+      "metric_candidates": [
+        "客单价",
+        "GMV",
+        "订单量"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "标价最高的商品是哪个",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "商品名称"
+        ],
+        "rows": [
+          [
+            "MacBook Air"
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "product_name"
+        ],
+        "rows": [
+          [
+            "MacBook Air"
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 28,
+      "question": "标价超过 5000 元的商品有哪些",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.32,
+      "sql": "SELECT product_name AS 商品名称 FROM dim_product WHERE price > 5000 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT product_name AS 商品名称 FROM dim_product WHERE price > 5000",
+      "metric_candidates": [
+        "下单金额",
+        "订单量",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "标价超过 5000 元的商品有哪些",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "商品名称"
+        ],
+        "rows": [
+          [
+            "华为 Mate 70"
+          ],
+          [
+            "iPhone 17"
+          ],
+          [
+            "联想小新 Pro"
+          ],
+          [
+            "MacBook Air"
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "product_name"
+        ],
+        "rows": [
+          [
+            "华为 Mate 70"
+          ],
+          [
+            "iPhone 17"
+          ],
+          [
+            "联想小新 Pro"
+          ],
+          [
+            "MacBook Air"
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 29,
+      "question": "2026 年 11 月的订单量",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.64,
+      "sql": "SELECT COUNT(order_id) AS 订单量 FROM fact_order WHERE status = '已支付' AND order_date >= '2026-11-01' AND order_date < '2026-12-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(order_id) AS 订单量\nFROM fact_order\nWHERE status = '已支付' AND order_date >= '2026-11-01' AND order_date < '2026-12-01'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 11 月的订单量",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "订单量"
+        ],
+        "rows": [
+          [
+            40
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            40
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 30,
+      "question": "GMV 排名前 3 的城市",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.73,
+      "sql": "SELECT city AS 城市 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已支付' GROUP BY city ORDER BY SUM(fo.amount) DESC LIMIT 3",
+      "error": null,
+      "first_sql": "SELECT city AS 城市\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE fo.status = '已支付'\nGROUP BY city\nORDER BY SUM(fo.amount) DESC\nLIMIT 3",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "GMV 排名前 3 的城市",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "城市"
+        ],
+        "rows": [
+          [
+            "上海"
+          ],
+          [
+            "银川"
+          ],
+          [
+            "北京"
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "city"
+        ],
+        "rows": [
+          [
+            "上海"
+          ],
+          [
+            "银川"
+          ],
+          [
+            "北京"
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 31,
+      "question": "每个大区的退款订单数",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.92,
+      "sql": "SELECT du.region AS 大区, COUNT(fo.order_id) AS 退款订单数 FROM fact_order AS fo JOIN dim_user AS du ON fo.user_id = du.user_id WHERE fo.status = '已退款' GROUP BY du.region LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT du.region AS 大区, COUNT(fo.order_id) AS 退款订单数\nFROM fact_order fo\nJOIN dim_user du ON fo.user_id = du.user_id\nWHERE fo.status = '已退款'\nGROUP BY du.region",
+      "metric_candidates": [
+        "订单量",
+        "退款率",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "每个大区的退款订单数",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "大区",
+          "退款订单数"
+        ],
+        "rows": [
+          [
+            "华东",
+            22
+          ],
+          [
+            "华北",
+            14
+          ],
+          [
+            "华南",
+            19
+          ],
+          [
+            "西北",
+            16
+          ],
+          [
+            "西南",
+            11
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "region",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "华东",
+            22
+          ],
+          [
+            "华北",
+            14
+          ],
+          [
+            "华南",
+            19
+          ],
+          [
+            "西北",
+            16
+          ],
+          [
+            "西南",
+            11
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 32,
+      "question": "已支付订单平均每单买几件",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.69,
+      "sql": "SELECT AVG(quantity) AS 已支付订单平均每单买几件 FROM fact_order WHERE status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT AVG(quantity) AS 已支付订单平均每单买几件 FROM fact_order WHERE status = '已支付'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "已支付订单平均每单买几件",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "已支付订单平均每单买几件"
+        ],
+        "rows": [
+          [
+            1.5859375
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(AVG(quantity), 2)"
+        ],
+        "rows": [
+          [
+            1.59
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 33,
+      "question": "所有订单的下单金额合计（含退款和取消）",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.05,
+      "sql": "SELECT SUM(amount) AS 下单金额合计 FROM fact_order LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(amount) AS 下单金额合计 FROM fact_order",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "退款率",
+        "客单价"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "所有订单的下单金额合计（含退款和取消）",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "下单金额合计"
+        ],
+        "rows": [
+          [
+            4301995.45
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(amount), 2)"
+        ],
+        "rows": [
+          [
+            4301995.45
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 34,
+      "question": "各品牌的订单量",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.63,
+      "sql": "SELECT dim_product.brand AS 品牌, COUNT(fact_order.order_id) AS 订单量 FROM fact_order JOIN dim_product ON fact_order.product_id = dim_product.product_id WHERE fact_order.status = '已支付' GROUP BY dim_product.brand LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT dim_product.brand AS 品牌, COUNT(fact_order.order_id) AS 订单量\nFROM fact_order\nJOIN dim_product ON fact_order.product_id = dim_product.product_id\nWHERE fact_order.status = '已支付'\nGROUP BY dim_product.brand",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "各品牌的订单量",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "品牌",
+          "订单量"
+        ],
+        "rows": [
+          [
+            "三只松鼠",
+            48
+          ],
+          [
+            "优衣库",
+            66
+          ],
+          [
+            "华为",
+            43
+          ],
+          [
+            "小米",
+            54
+          ],
+          [
+            "李宁",
+            57
+          ],
+          [
+            "海尔",
+            54
+          ],
+          [
+            "美的",
+            59
+          ],
+          [
+            "联想",
+            61
+          ],
+          [
+            "苹果",
+            117
+          ],
+          [
+            "蒙牛",
+            81
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "brand",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "三只松鼠",
+            48
+          ],
+          [
+            "优衣库",
+            66
+          ],
+          [
+            "华为",
+            43
+          ],
+          [
+            "小米",
+            54
+          ],
+          [
+            "李宁",
+            57
+          ],
+          [
+            "海尔",
+            54
+          ],
+          [
+            "美的",
+            59
+          ],
+          [
+            "联想",
+            61
+          ],
+          [
+            "苹果",
+            117
+          ],
+          [
+            "蒙牛",
+            81
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 35,
+      "question": "华东大区手机品类的 GMV",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.58,
+      "sql": "SELECT SUM(t1.amount) AS \"GMV\" FROM fact_order AS t1 JOIN dim_user AS t2 ON t1.user_id = t2.user_id JOIN dim_product AS t3 ON t1.product_id = t3.product_id WHERE t2.region = '华东' AND t3.category = '手机' AND t1.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t1.amount) AS \"GMV\"\nFROM fact_order t1\nJOIN dim_user t2 ON t1.user_id = t2.user_id\nJOIN dim_product t3 ON t1.product_id = t3.product_id\nWHERE t2.region = '华东' AND t3.category = '手机' AND t1.status = '已支付'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "华东大区手机品类的 GMV",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "GMV"
+        ],
+        "rows": [
+          [
+            487737.9
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            487737.9
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 36,
+      "question": "单笔金额最高的已支付订单金额是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 4.88,
+      "sql": "SELECT MAX(amount) AS 单笔金额最高的已支付订单金额 FROM fact_order WHERE status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT MAX(amount) AS 单笔金额最高的已支付订单金额 FROM fact_order WHERE status = '已支付'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "单笔金额最高的已支付订单金额是多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "单笔金额最高的已支付订单金额"
+        ],
+        "rows": [
+          [
+            26997
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "MAX(amount)"
+        ],
+        "rows": [
+          [
+            26997
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 37,
+      "question": "成都用户 2026 年上半年的 GMV",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.9,
+      "sql": "SELECT SUM(t2.amount) AS GMV FROM dim_user AS t1 JOIN fact_order AS t2 ON t1.user_id = t2.user_id WHERE t1.city = '成都' AND t2.order_date >= '2026-01-01' AND t2.order_date <= '2026-06-30' AND t2.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t2.amount) AS GMV\nFROM dim_user t1\nJOIN fact_order t2 ON t1.user_id = t2.user_id\nWHERE t1.city = '成都'\n  AND t2.order_date >= '2026-01-01'\n  AND t2.order_date <= '2026-06-30'\n  AND t2.status = '已支付'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "成都用户 2026 年上半年的 GMV",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "GMV"
+        ],
+        "rows": [
+          [
+            200837.5
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(o.amount), 2)"
+        ],
+        "rows": [
+          [
+            200837.5
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 38,
+      "question": "西北大区有多少用户",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.72,
+      "sql": "SELECT COUNT(*) AS 用户数 FROM dim_user WHERE region = '西北' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(*) AS 用户数 FROM dim_user WHERE region = '西北'",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "GMV",
+        "下单金额"
+      ],
+      "selected_metrics": [],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "西北大区有多少用户",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "用户数"
+        ],
+        "rows": [
+          [
+            9
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            9
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 39,
+      "question": "电脑品类的客单价",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.3,
+      "sql": "SELECT SUM(t2.amount) * 1.0 / COUNT(t2.order_id) AS 客单价 FROM dim_product AS t1 JOIN fact_order AS t2 ON t1.product_id = t2.product_id WHERE t1.category = '电脑' AND t2.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t2.amount) * 1.0 / COUNT(t2.order_id) AS 客单价\nFROM dim_product t1\nJOIN fact_order t2 ON t1.product_id = t2.product_id\nWHERE t1.category = '电脑' AND t2.status = '已支付'",
+      "metric_candidates": [
+        "订单量",
+        "客单价",
+        "下单金额",
+        "GMV"
+      ],
+      "selected_metrics": [
+        "客单价"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "电脑品类的客单价",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "客单价"
+        ],
+        "rows": [
+          [
+            11438.489130434782
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(SUM(o.amount) / COUNT(o.order_id), 2)"
+        ],
+        "rows": [
+          [
+            11438.49
+          ]
+        ]
+      },
+      "context_trace": null
+    },
+    {
+      "id": 40,
+      "question": "2026 年每个月的退款订单数",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.51,
+      "sql": "SELECT STRFTIME('%Y-%m', order_date) AS 月份, COUNT(order_id) AS 退款订单数 FROM fact_order WHERE status = '已退款' AND STRFTIME('%Y', order_date) = '2026' GROUP BY STRFTIME('%Y-%m', order_date) ORDER BY 月份 LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT strftime('%Y-%m', order_date) AS 月份, COUNT(order_id) AS 退款订单数\nFROM fact_order\nWHERE status = '已退款' AND strftime('%Y', order_date) = '2026'\nGROUP BY strftime('%Y-%m', order_date)\nORDER BY 月份",
+      "metric_candidates": [
+        "订单量",
+        "退款率",
+        "下单金额",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年每个月的退款订单数",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "月份",
+          "退款订单数"
+        ],
+        "rows": [
+          [
+            "2026-01",
+            7
+          ],
+          [
+            "2026-02",
+            4
+          ],
+          [
+            "2026-03",
+            11
+          ],
+          [
+            "2026-04",
+            6
+          ],
+          [
+            "2026-05",
+            8
+          ],
+          [
+            "2026-06",
+            6
+          ],
+          [
+            "2026-07",
+            11
+          ],
+          [
+            "2026-08",
+            9
+          ],
+          [
+            "2026-09",
+            9
+          ],
+          [
+            "2026-10",
+            5
+          ],
+          [
+            "2026-11",
+            6
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUBSTR(order_date, 1, 7)",
+          "COUNT(*)"
+        ],
+        "rows": [
+          [
+            "2026-01",
+            7
+          ],
+          [
+            "2026-02",
+            4
+          ],
+          [
+            "2026-03",
+            11
+          ],
+          [
+            "2026-04",
+            6
+          ],
+          [
+            "2026-05",
+            8
+          ],
+          [
+            "2026-06",
+            6
+          ],
+          [
+            "2026-07",
+            11
+          ],
+          [
+            "2026-08",
+            9
+          ],
+          [
+            "2026-09",
+            9
+          ],
+          [
+            "2026-10",
+            5
+          ],
+          [
+            "2026-11",
+            6
+          ]
+        ]
+      },
+      "context_trace": null
+    }
+  ],
+  "valid": true,
+  "settings": {
+    "model": "qwen-plus",
+    "local": true,
+    "check_metric_conditions": true,
+    "max_retries": 2,
+    "embedding_model": "text-embedding-v3",
+    "embedding_dim": 512,
+    "llm_timeout": 60.0,
+    "questions": "eval/questions.yaml",
+    "ordered_columns": false,
+    "session": null,
+    "trace_context": false
+  }
+}

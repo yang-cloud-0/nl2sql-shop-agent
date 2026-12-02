@@ -1,0 +1,747 @@
+{
+  "tag": "2026-12-02-category-regression",
+  "total": 6,
+  "executable_rate": 1.0,
+  "accuracy": 1.0,
+  "corrections_triggered": 0,
+  "clarify_count": 0,
+  "avg_seconds": 7.355,
+  "cases": [
+    {
+      "id": 401,
+      "question": "2026 年 4 月和 5 月，苹果品牌的手机有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.66,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' AND dp.brand = '苹果' AND dp.category = '手机' AND fo.order_date >= '2026-04-01' AND fo.order_date < '2026-06-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\n  AND dp.brand = '苹果'\n  AND dp.category = '手机'\n  AND fo.order_date >= '2026-04-01'\n  AND fo.order_date < '2026-06-01'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "product_scope",
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 4 月和 5 月，苹果品牌的手机有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            8,
+            9
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            8,
+            9
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.brand",
+            "value": "苹果"
+          },
+          {
+            "column_id": "dim_product.product_name",
+            "value": "iPhone 17"
+          },
+          {
+            "column_id": "dim_product.category",
+            "value": "手机"
+          },
+          {
+            "column_id": "fact_order.status",
+            "value": "已支付"
+          }
+        ],
+        "product_scope": {
+          "brand": "苹果",
+          "category": "手机"
+        },
+        "merged_tables": {
+          "fact_order": {
+            "order_id": [],
+            "quantity": [],
+            "amount": [],
+            "order_date": [],
+            "user_id": [],
+            "status": [
+              "已支付"
+            ],
+            "product_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "user_id": [],
+            "gender": [],
+            "region": [],
+            "city": [],
+            "register_date": []
+          },
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "product_name": [
+              "iPhone 17"
+            ],
+            "price": [],
+            "category": [
+              "手机"
+            ],
+            "product_id": []
+          }
+        },
+        "selected_tables": {
+          "fact_order": {
+            "order_id": [],
+            "order_date": [],
+            "user_id": [],
+            "status": [
+              "已支付"
+            ],
+            "product_id": []
+          },
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "category": [
+              "手机"
+            ],
+            "product_id": []
+          }
+        }
+      }
+    },
+    {
+      "id": 402,
+      "question": "2026 年 4 月和 5 月，苹果品牌的电脑有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.8,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' AND dp.brand = '苹果' AND dp.category = '电脑' AND fo.order_date BETWEEN '2026-04-01' AND '2026-05-31' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\n  AND dp.brand = '苹果'\n  AND dp.category = '电脑'\n  AND fo.order_date BETWEEN '2026-04-01' AND '2026-05-31'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "product_scope",
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 4 月和 5 月，苹果品牌的电脑有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            7,
+            7
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            7,
+            7
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.brand",
+            "value": "苹果"
+          },
+          {
+            "column_id": "dim_product.category",
+            "value": "电脑"
+          },
+          {
+            "column_id": "fact_order.status",
+            "value": "已支付"
+          }
+        ],
+        "product_scope": {
+          "brand": "苹果",
+          "category": "电脑"
+        },
+        "merged_tables": {
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "product_name": [],
+            "category": [
+              "电脑"
+            ],
+            "price": [],
+            "product_id": []
+          },
+          "fact_order": {
+            "quantity": [],
+            "amount": [],
+            "order_id": [],
+            "user_id": [],
+            "status": [
+              "已支付"
+            ],
+            "order_date": [],
+            "product_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "user_id": [],
+            "gender": [],
+            "city": [],
+            "region": [],
+            "register_date": []
+          }
+        },
+        "selected_tables": {
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "category": [
+              "电脑"
+            ],
+            "product_id": []
+          },
+          "fact_order": {
+            "order_id": [],
+            "user_id": [],
+            "status": [
+              "已支付"
+            ],
+            "order_date": [],
+            "product_id": []
+          }
+        }
+      }
+    },
+    {
+      "id": 403,
+      "question": "2026 年 4 月和 5 月，苹果品牌的全部品类合计有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.51,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE dp.brand = '苹果' AND fo.status = '已支付' AND fo.order_date BETWEEN '2026-04-01' AND '2026-05-31' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE dp.brand = '苹果'\n  AND fo.status = '已支付'\n  AND fo.order_date BETWEEN '2026-04-01' AND '2026-05-31'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "product_scope",
+      "session": null,
+      "turn": null,
+      "executed_question": "2026 年 4 月和 5 月，苹果品牌的全部品类合计有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            13,
+            16
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            13,
+            16
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.brand",
+            "value": "苹果"
+          },
+          {
+            "column_id": "fact_order.status",
+            "value": "已支付"
+          }
+        ],
+        "product_scope": {},
+        "merged_tables": {
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "category": [],
+            "product_name": [],
+            "product_id": [],
+            "price": []
+          },
+          "fact_order": {
+            "quantity": [],
+            "amount": [],
+            "order_id": [],
+            "user_id": [],
+            "status": [
+              "已支付"
+            ],
+            "order_date": [],
+            "product_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "user_id": [],
+            "gender": [],
+            "city": [],
+            "region": [],
+            "register_date": []
+          }
+        },
+        "selected_tables": {
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "product_id": []
+          },
+          "fact_order": {
+            "order_id": [],
+            "user_id": [],
+            "status": [
+              "已支付"
+            ],
+            "order_date": [],
+            "product_id": []
+          }
+        }
+      }
+    },
+    {
+      "id": 404,
+      "question": "2026 年 4 月到 6 月的苹果手机 GMV，请只返回金额一列。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 6.73,
+      "sql": "SELECT SUM(t1.amount) AS 金额 FROM fact_order AS t1 JOIN dim_product AS t2 ON t1.product_id = t2.product_id WHERE t1.order_date BETWEEN '2026-04-01' AND '2026-06-30' AND t2.brand = '苹果' AND t2.category = '手机' AND t1.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t1.amount) AS 金额\nFROM fact_order t1\nJOIN dim_product t2 ON t1.product_id = t2.product_id\nWHERE t1.order_date BETWEEN '2026-04-01' AND '2026-06-30'\n  AND t2.brand = '苹果'\n  AND t2.category = '手机'\n  AND t1.status = '已支付'",
+      "metric_candidates": [
+        "GMV",
+        "订单量",
+        "下单金额",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "product_scope",
+      "session": "E",
+      "turn": 1,
+      "executed_question": "2026 年 4 月到 6 月的苹果手机 GMV，请只返回金额一列。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "金额"
+        ],
+        "rows": [
+          [
+            113383.8
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUM(o.amount)"
+        ],
+        "rows": [
+          [
+            113383.8
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.brand",
+            "value": "苹果"
+          },
+          {
+            "column_id": "dim_product.category",
+            "value": "手机"
+          },
+          {
+            "column_id": "dim_product.product_name",
+            "value": "iPhone 17"
+          }
+        ],
+        "product_scope": {
+          "brand": "苹果",
+          "category": "手机"
+        },
+        "merged_tables": {
+          "fact_order": {
+            "amount": [],
+            "quantity": [],
+            "product_id": [],
+            "status": [],
+            "user_id": [],
+            "order_id": [],
+            "order_date": []
+          },
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "price": [],
+            "product_name": [
+              "iPhone 17"
+            ],
+            "category": [
+              "手机"
+            ],
+            "product_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "region": [],
+            "city": [],
+            "user_id": [],
+            "gender": [],
+            "register_date": []
+          }
+        },
+        "selected_tables": {
+          "fact_order": {
+            "amount": [],
+            "product_id": [],
+            "user_id": [],
+            "order_id": [],
+            "order_date": []
+          },
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "category": [
+              "手机"
+            ],
+            "product_id": []
+          }
+        }
+      }
+    },
+    {
+      "id": 405,
+      "question": "换成苹果电脑，其他条件不变。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.25,
+      "sql": "SELECT SUM(t1.amount) AS 金额 FROM fact_order AS t1 JOIN dim_product AS t2 ON t1.product_id = t2.product_id WHERE t1.order_date BETWEEN '2026-04-01' AND '2026-06-30' AND t2.brand = '苹果' AND t2.category = '电脑' AND t1.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t1.amount) AS 金额\nFROM fact_order t1\nJOIN dim_product t2 ON t1.product_id = t2.product_id\nWHERE t1.order_date BETWEEN '2026-04-01' AND '2026-06-30'\n  AND t2.brand = '苹果'\n  AND t2.category = '电脑'\n  AND t1.status = '已支付'",
+      "metric_candidates": [
+        "下单金额",
+        "订单量",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "product_scope",
+      "session": "E",
+      "turn": 2,
+      "executed_question": "2026 年 4 月到 6 月的苹果电脑 GMV，请只返回金额一列。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "金额"
+        ],
+        "rows": [
+          [
+            188079.1
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUM(o.amount)"
+        ],
+        "rows": [
+          [
+            188079.1
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.product_name",
+            "value": "MacBook Air"
+          },
+          {
+            "column_id": "dim_product.brand",
+            "value": "苹果"
+          },
+          {
+            "column_id": "dim_product.category",
+            "value": "电脑"
+          }
+        ],
+        "product_scope": {
+          "brand": "苹果",
+          "category": "电脑"
+        },
+        "merged_tables": {
+          "fact_order": {
+            "amount": [],
+            "quantity": [],
+            "status": [],
+            "user_id": [],
+            "product_id": [],
+            "order_date": [],
+            "order_id": []
+          },
+          "dim_product": {
+            "price": [],
+            "product_name": [
+              "MacBook Air"
+            ],
+            "brand": [
+              "苹果"
+            ],
+            "category": [
+              "电脑"
+            ],
+            "product_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "region": [],
+            "user_id": [],
+            "city": [],
+            "register_date": [],
+            "gender": []
+          }
+        },
+        "selected_tables": {
+          "fact_order": {
+            "amount": [],
+            "user_id": [],
+            "product_id": [],
+            "order_date": [],
+            "order_id": []
+          },
+          "dim_product": {
+            "product_name": [
+              "MacBook Air"
+            ],
+            "brand": [
+              "苹果"
+            ],
+            "category": [
+              "电脑"
+            ],
+            "product_id": []
+          }
+        }
+      }
+    },
+    {
+      "id": 406,
+      "question": "保留苹果品牌，改为全部品类，时间和指标不变。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.18,
+      "sql": "SELECT SUM(t2.amount) AS 金额 FROM dim_product AS t1 JOIN fact_order AS t2 ON t1.product_id = t2.product_id WHERE t1.brand = '苹果' AND t2.order_date BETWEEN '2026-04-01' AND '2026-06-30' AND t2.status = '已支付' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT SUM(t2.amount) AS 金额\nFROM dim_product t1\nJOIN fact_order t2 ON t1.product_id = t2.product_id\nWHERE t1.brand = '苹果'\n  AND t2.order_date BETWEEN '2026-04-01' AND '2026-06-30'\n  AND t2.status = '已支付'",
+      "metric_candidates": [
+        "下单金额",
+        "订单量",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "GMV"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "product_scope",
+      "session": "E",
+      "turn": 3,
+      "executed_question": "2026 年 4 月到 6 月的苹果全品类 GMV，请只返回金额一列。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "金额"
+        ],
+        "rows": [
+          [
+            301462.9
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "SUM(o.amount)"
+        ],
+        "rows": [
+          [
+            301462.9
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.brand",
+            "value": "苹果"
+          },
+          {
+            "column_id": "dim_product.product_name",
+            "value": "iPhone 17"
+          },
+          {
+            "column_id": "dim_product.product_name",
+            "value": "MacBook Air"
+          }
+        ],
+        "product_scope": {},
+        "merged_tables": {
+          "dim_product": {
+            "category": [],
+            "brand": [
+              "苹果"
+            ],
+            "product_name": [
+              "iPhone 17",
+              "MacBook Air"
+            ],
+            "price": [],
+            "product_id": []
+          },
+          "fact_order": {
+            "amount": [],
+            "quantity": [],
+            "status": [],
+            "product_id": [],
+            "user_id": [],
+            "order_date": [],
+            "order_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "user_id": [],
+            "city": [],
+            "region": [],
+            "gender": [],
+            "register_date": []
+          }
+        },
+        "selected_tables": {
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "product_id": []
+          },
+          "fact_order": {
+            "amount": [],
+            "product_id": [],
+            "user_id": [],
+            "order_date": [],
+            "order_id": []
+          }
+        }
+      }
+    }
+  ],
+  "valid": true,
+  "settings": {
+    "model": "qwen-plus",
+    "local": true,
+    "check_metric_conditions": true,
+    "max_retries": 2,
+    "embedding_model": "text-embedding-v3",
+    "embedding_dim": 512,
+    "llm_timeout": 60.0,
+    "questions": "eval/category-regression.yaml",
+    "ordered_columns": true,
+    "session": null,
+    "trace_context": true
+  }
+}

@@ -76,6 +76,7 @@ class ValueSearch(Protocol):
     async def recreate(self) -> None: ...
     async def index(self, column_id: str, values: list[str]) -> None: ...
     async def search(self, keyword: str, k: int) -> list[ValueHit]: ...
+    async def exact(self, column_ids: set[str], values: set[str]) -> list[ValueHit]: ...
 
 
 class ESValueSearch:
@@ -115,6 +116,19 @@ class ESValueSearch:
         )
         return [ValueHit(h["_source"]["column_id"], h["_source"]["value"], h["_score"]) for h in resp["hits"]["hits"]]
 
+    async def exact(self, column_ids: set[str], values: set[str]) -> list[ValueHit]:
+        if not column_ids or not values:
+            return []
+        resp = await self.es.search(
+            index=VALUE_INDEX,
+            size=min(len(column_ids) * len(values), 2000),
+            query={"bool": {"filter": [
+                {"terms": {"column_id": sorted(column_ids)}},
+                {"terms": {"value.raw": sorted(values)}},
+            ]}},
+        )
+        return [ValueHit(h["_source"]["column_id"], h["_source"]["value"], 1.0) for h in resp["hits"]["hits"]]
+
     async def close(self) -> None:
         await self.es.close()
 
@@ -142,3 +156,7 @@ class InMemoryValueSearch:
                 scored.append(ValueHit(column_id, value, overlap))
         scored.sort(key=lambda h: -h.score)
         return scored[:k]
+
+    async def exact(self, column_ids: set[str], values: set[str]) -> list[ValueHit]:
+        return [ValueHit(column, value, 1.0) for column, value, _ in self.docs
+                if column in column_ids and value in values]

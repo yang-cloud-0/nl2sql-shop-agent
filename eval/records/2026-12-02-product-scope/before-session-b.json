@@ -1,0 +1,349 @@
+{
+  "tag": "2026-12-02-category-before",
+  "total": 3,
+  "executable_rate": 1.0,
+  "accuracy": 0.3333333333333333,
+  "corrections_triggered": 0,
+  "clarify_count": 0,
+  "avg_seconds": 8.16,
+  "cases": [
+    {
+      "id": 312,
+      "question": "统计 2026 年 7 月和 8 月两个月合计的华为手机已支付订单，只返回一行，依次是去重购买用户数和订单数。",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 7.65,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' AND dp.brand = '华为' AND fo.order_date >= '2026-07-01' AND fo.order_date <= '2026-08-31' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\n  AND dp.brand = '华为'\n  AND fo.order_date >= '2026-07-01'\n  AND fo.order_date <= '2026-08-31'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "B",
+      "turn": 1,
+      "executed_question": "统计 2026 年 7 月和 8 月两个月合计的华为手机已支付订单，只返回一行，依次是去重购买用户数和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            6,
+            7
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            6,
+            7
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.product_name",
+            "value": "华为 Mate 70"
+          },
+          {
+            "column_id": "dim_product.brand",
+            "value": "华为"
+          }
+        ],
+        "merged_tables": {
+          "fact_order": {
+            "order_id": [],
+            "quantity": [],
+            "amount": [],
+            "order_date": [],
+            "status": [],
+            "user_id": [],
+            "product_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "user_id": [],
+            "gender": [],
+            "region": []
+          },
+          "dim_product": {
+            "brand": [
+              "华为"
+            ],
+            "product_name": [
+              "华为 Mate 70"
+            ],
+            "category": [],
+            "product_id": []
+          }
+        },
+        "selected_tables": {
+          "fact_order": {
+            "order_id": [],
+            "order_date": [],
+            "status": [],
+            "user_id": [],
+            "product_id": []
+          },
+          "dim_product": {
+            "brand": [
+              "华为"
+            ],
+            "product_id": []
+          }
+        }
+      }
+    },
+    {
+      "id": 313,
+      "question": "换成苹果品牌，其他不变。",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.48,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE fo.status = '已支付' AND dp.brand = '苹果' AND fo.order_date >= '2026-07-01' AND fo.order_date < '2026-09-01' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE fo.status = '已支付'\n  AND dp.brand = '苹果'\n  AND fo.order_date >= '2026-07-01'\n  AND fo.order_date < '2026-09-01'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "B",
+      "turn": 2,
+      "executed_question": "统计 2026 年 7 月和 8 月两个月合计的苹果手机已支付订单，只返回一行，依次是去重购买用户数和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            18,
+            21
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            13,
+            14
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.brand",
+            "value": "苹果"
+          },
+          {
+            "column_id": "dim_product.product_name",
+            "value": "iPhone 17"
+          }
+        ],
+        "merged_tables": {
+          "fact_order": {
+            "order_id": [],
+            "quantity": [],
+            "amount": [],
+            "order_date": [],
+            "status": [],
+            "user_id": [],
+            "product_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "user_id": [],
+            "gender": [],
+            "region": [],
+            "city": []
+          },
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "product_name": [
+              "iPhone 17"
+            ],
+            "category": [],
+            "product_id": []
+          }
+        },
+        "selected_tables": {
+          "fact_order": {
+            "order_id": [],
+            "order_date": [],
+            "status": [],
+            "user_id": [],
+            "product_id": []
+          },
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "product_id": []
+          }
+        }
+      }
+    },
+    {
+      "id": 314,
+      "question": "还是苹果手机和这两个月，两项都不限订单状态。",
+      "executable": true,
+      "correct": false,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 8.35,
+      "sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数 FROM fact_order AS fo JOIN dim_product AS dp ON fo.product_id = dp.product_id WHERE dp.brand = '苹果' AND fo.order_date >= '2026-07-01' AND fo.order_date <= '2026-08-31' LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT COUNT(DISTINCT fo.user_id) AS 去重购买用户数, COUNT(fo.order_id) AS 订单数\nFROM fact_order fo\nJOIN dim_product dp ON fo.product_id = dp.product_id\nWHERE dp.brand = '苹果'\n  AND fo.order_date >= '2026-07-01'\n  AND fo.order_date <= '2026-08-31'",
+      "metric_candidates": [
+        "订单量",
+        "下单金额",
+        "GMV",
+        "客单价",
+        "退款率"
+      ],
+      "selected_metrics": [
+        "订单量"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": "dialogue",
+      "session": "B",
+      "turn": 3,
+      "executed_question": "统计 2026 年 7 月和 8 月两个月合计的苹果手机所有订单（不限订单状态），只返回一行，依次是去重购买用户数和订单数。",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "去重购买用户数",
+          "订单数"
+        ],
+        "rows": [
+          [
+            23,
+            29
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "COUNT(DISTINCT o.user_id)",
+          "COUNT(o.order_id)"
+        ],
+        "rows": [
+          [
+            15,
+            17
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [
+          {
+            "column_id": "dim_product.brand",
+            "value": "苹果"
+          },
+          {
+            "column_id": "dim_product.product_name",
+            "value": "iPhone 17"
+          }
+        ],
+        "merged_tables": {
+          "fact_order": {
+            "order_id": [],
+            "quantity": [],
+            "amount": [],
+            "order_date": [],
+            "user_id": [],
+            "status": [],
+            "product_id": []
+          },
+          "dim_user": {
+            "user_name": [],
+            "user_id": [],
+            "gender": [],
+            "register_date": [],
+            "region": [],
+            "city": []
+          },
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "product_name": [
+              "iPhone 17"
+            ],
+            "category": [],
+            "product_id": []
+          }
+        },
+        "selected_tables": {
+          "fact_order": {
+            "order_id": [],
+            "order_date": [],
+            "user_id": [],
+            "status": [],
+            "product_id": []
+          },
+          "dim_product": {
+            "brand": [
+              "苹果"
+            ],
+            "product_id": []
+          }
+        }
+      }
+    }
+  ],
+  "valid": true,
+  "settings": {
+    "model": "qwen-plus",
+    "local": true,
+    "check_metric_conditions": true,
+    "max_retries": 2,
+    "embedding_model": "text-embedding-v3",
+    "embedding_dim": 512,
+    "llm_timeout": 60.0,
+    "questions": "eval/holdout-20.yaml",
+    "ordered_columns": true,
+    "session": "B",
+    "trace_context": true
+  }
+}

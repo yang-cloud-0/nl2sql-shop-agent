@@ -41,6 +41,7 @@ class CaseResult:
     clarification_answer: str | None = None
     returned: dict | None = None
     expected: dict | None = None
+    context_trace: dict | None = None
 
 
 @dataclass
@@ -90,7 +91,12 @@ def same_result(a: list[list], b: list[list], *, ordered_columns: bool = False) 
     return canon(a) == canon(b)
 
 
-async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = None, ordered_columns: bool = False) -> CaseResult:
+def _trace_tables(tables):
+    return {table["name"]: {col["name"]: col["values"] for col in table["columns"]} for table in tables}
+
+
+async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = None,
+                   ordered_columns: bool = False, trace_context: bool = False) -> CaseResult:
     cfg = {"configurable": {"thread_id": thread_id or f"eval-{uuid.uuid4().hex}"}}
     start = time.perf_counter()
     payload: object = {"question": case["question"]}
@@ -104,6 +110,7 @@ async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = N
     metric_candidates = []
     selected_metrics = []
     metric_blocks = []
+    context_trace = {} if trace_context else None
     for attempt in range(2):  # 最多处理一次反问
         interrupted = None
         async for mode, chunk in graph.astream(payload, cfg, context=ctx, stream_mode=["values", "updates"]):
@@ -116,6 +123,14 @@ async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = N
                     returned = chunk["run_sql"].get("result")
                 if "merge_retrieved" in chunk:
                     metric_candidates = [m["name"] for m in chunk["merge_retrieved"]["metric_infos"]]
+                if context_trace is not None:
+                    if "recall_value" in chunk:
+                        context_trace["value_hits"] = chunk["recall_value"]["value_hits"]
+                        context_trace["product_scope"] = chunk["recall_value"].get("product_scope", {})
+                    if "merge_retrieved" in chunk:
+                        context_trace["merged_tables"] = _trace_tables(chunk["merge_retrieved"]["table_infos"])
+                    if "filter_table" in chunk:
+                        context_trace["selected_tables"] = _trace_tables(chunk["filter_table"]["table_infos"])
                 if "filter_metric" in chunk:
                     selected_metrics = [m["name"] for m in chunk["filter_metric"]["metric_infos"]]
                 if "generate_sql" in chunk:
@@ -146,13 +161,14 @@ async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = N
         sql=final.get("sql") if first_sql else None, error=error, first_sql=first_sql,
         metric_candidates=metric_candidates, selected_metrics=selected_metrics, metric_blocks=metric_blocks,
         executed_question=executed_question, clarification_answer=clarification_answer, returned=returned, expected=gold,
+        context_trace=context_trace,
     )
 
 
 async def evaluate(
     ctx: Context, cases: list[dict], tag: str, max_retries: int | None = None,
     on_case: Callable[[CaseResult], None] | None = None,
-    *, ordered_columns: bool = False,
+    *, ordered_columns: bool = False, trace_context: bool = False,
 ) -> Report:
     graph = build_graph(checkpointer=InMemorySaver(), max_retries=ctx.settings.max_sql_retries if max_retries is None else max_retries)
     results = []
@@ -163,7 +179,8 @@ async def evaluate(
         thread_id = f"eval-{run_id}-session-{session}" if session else f"eval-{run_id}-case-{index}"
         started = time.perf_counter()
         try:
-            result = await run_case(graph, ctx, case, thread_id=thread_id, ordered_columns=ordered_columns)
+            result = await run_case(graph, ctx, case, thread_id=thread_id, ordered_columns=ordered_columns,
+                                    trace_context=trace_context)
         except (APIError, TimeoutError) as exc:
             result = CaseResult(
                 id=case["id"], question=case["question"], executable=False,

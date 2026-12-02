@@ -1,0 +1,44 @@
+# 同品牌跨品类。三道单轮和一组三轮，分别检查限定品类与主动解除品类的情况。
+- id: 401
+  category: product_scope
+  question: 2026 年 4 月和 5 月，苹果品牌的手机有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。
+  gold_sql: >-
+    SELECT COUNT(DISTINCT o.user_id), COUNT(o.order_id) FROM fact_order o JOIN dim_product p ON p.product_id = o.product_id
+    WHERE p.brand = '苹果' AND p.category = '手机' AND o.status = '已支付'
+    AND o.order_date >= '2026-04-01' AND o.order_date < '2026-06-01'
+- id: 402
+  category: product_scope
+  question: 2026 年 4 月和 5 月，苹果品牌的电脑有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。
+  gold_sql: >-
+    SELECT COUNT(DISTINCT o.user_id), COUNT(o.order_id) FROM fact_order o JOIN dim_product p ON p.product_id = o.product_id
+    WHERE p.brand = '苹果' AND p.category = '电脑' AND o.status = '已支付'
+    AND o.order_date >= '2026-04-01' AND o.order_date < '2026-06-01'
+- id: 403
+  category: product_scope
+  question: 2026 年 4 月和 5 月，苹果品牌的全部品类合计有多少位去重购买用户、多少笔订单？只查已支付，先用户数再订单数。
+  gold_sql: >-
+    SELECT COUNT(DISTINCT o.user_id), COUNT(o.order_id) FROM fact_order o JOIN dim_product p ON p.product_id = o.product_id
+    WHERE p.brand = '苹果' AND o.status = '已支付' AND o.order_date >= '2026-04-01' AND o.order_date < '2026-06-01'
+- id: 404
+  category: product_scope
+  session: E
+  question: 2026 年 4 月到 6 月的苹果手机 GMV，请只返回金额一列。
+  gold_sql: >-
+    SELECT SUM(o.amount) FROM fact_order o JOIN dim_product p ON p.product_id = o.product_id
+    WHERE p.brand = '苹果' AND p.category = '手机' AND o.status = '已支付'
+    AND o.order_date >= '2026-04-01' AND o.order_date < '2026-07-01'
+- id: 405
+  category: product_scope
+  session: E
+  question: 换成苹果电脑，其他条件不变。
+  gold_sql: >-
+    SELECT SUM(o.amount) FROM fact_order o JOIN dim_product p ON p.product_id = o.product_id
+    WHERE p.brand = '苹果' AND p.category = '电脑' AND o.status = '已支付'
+    AND o.order_date >= '2026-04-01' AND o.order_date < '2026-07-01'
+- id: 406
+  category: product_scope
+  session: E
+  question: 保留苹果品牌，改为全部品类，时间和指标不变。
+  gold_sql: >-
+    SELECT SUM(o.amount) FROM fact_order o JOIN dim_product p ON p.product_id = o.product_id
+    WHERE p.brand = '苹果' AND o.status = '已支付' AND o.order_date >= '2026-04-01' AND o.order_date < '2026-07-01'

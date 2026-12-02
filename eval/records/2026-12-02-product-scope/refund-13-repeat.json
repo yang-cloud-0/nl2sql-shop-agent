@@ -1,0 +1,108 @@
+{
+  "tag": "2026-12-02-refund-13-repeat",
+  "total": 1,
+  "executable_rate": 1.0,
+  "accuracy": 1.0,
+  "corrections_triggered": 0,
+  "clarify_count": 0,
+  "avg_seconds": 5.02,
+  "cases": [
+    {
+      "id": 13,
+      "question": "整体退款率是多少",
+      "executable": true,
+      "correct": true,
+      "retries": 0,
+      "clarified": false,
+      "seconds": 5.02,
+      "sql": "SELECT CAST(SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) AS REAL) / COUNT(order_id) AS \"整体退款率\" FROM fact_order LIMIT 200",
+      "error": null,
+      "first_sql": "SELECT CAST(SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) AS REAL) / COUNT(order_id) AS \"整体退款率\" FROM fact_order",
+      "metric_candidates": [
+        "退款率",
+        "下单金额",
+        "订单量",
+        "GMV",
+        "客单价"
+      ],
+      "selected_metrics": [
+        "退款率"
+      ],
+      "metric_blocks": [],
+      "execution_error": null,
+      "category": null,
+      "session": null,
+      "turn": null,
+      "executed_question": "整体退款率是多少",
+      "clarification_answer": null,
+      "returned": {
+        "columns": [
+          "整体退款率"
+        ],
+        "rows": [
+          [
+            0.1025
+          ]
+        ]
+      },
+      "expected": {
+        "columns": [
+          "ROUND(1.0 * SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) / COUNT(order_id), 4)"
+        ],
+        "rows": [
+          [
+            0.1025
+          ]
+        ]
+      },
+      "context_trace": {
+        "value_hits": [],
+        "product_scope": {},
+        "merged_tables": {
+          "fact_order": {
+            "status": [],
+            "amount": [],
+            "quantity": [],
+            "order_id": [],
+            "order_date": [],
+            "product_id": [],
+            "user_id": []
+          },
+          "dim_product": {
+            "product_id": [],
+            "price": [],
+            "brand": [],
+            "category": []
+          },
+          "dim_user": {
+            "region": [],
+            "user_id": []
+          }
+        },
+        "selected_tables": {
+          "fact_order": {
+            "status": [],
+            "amount": [],
+            "order_id": [],
+            "product_id": [],
+            "user_id": []
+          }
+        }
+      }
+    }
+  ],
+  "valid": true,
+  "settings": {
+    "model": "qwen-plus",
+    "local": true,
+    "check_metric_conditions": true,
+    "max_retries": 2,
+    "embedding_model": "text-embedding-v3",
+    "embedding_dim": 512,
+    "llm_timeout": 60.0,
+    "questions": "eval/questions.yaml",
+    "ordered_columns": false,
+    "session": null,
+    "trace_context": true
+  }
+}

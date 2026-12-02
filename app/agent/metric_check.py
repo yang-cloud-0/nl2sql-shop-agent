@@ -102,3 +102,12 @@ def missing_conditions(sql: str, metric_infos: list[dict], dialect: str = "mysql
             continue  # 用户明确筛选了同一字段的其他取值（如“已退款”），尊重用户意图
         problems.append(f"指标「{m['name']}」的口径要求 {m['condition']}，但 SQL 中没有这个条件")
     return problems
+
+
+def missing_product_filters(sql: str, product_scope: dict[str, str], dialect: str) -> list[str]:
+    """明确的商品范围必须保留两个正向条件，额外品类也会扩大统计范围。"""
+    if not product_scope:
+        return []
+    predicates = _predicates(sqlglot.parse_one(sql, read=dialect), filters_only=True)
+    return [f"dim_product.{column} = {value!r}" for column, value in product_scope.items()
+            if predicates.get(column) != {value}]

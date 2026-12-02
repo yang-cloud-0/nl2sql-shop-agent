@@ -9,7 +9,7 @@ from ..db import explain, run_query
 from ..llm import ask_json, ask_text
 from . import prompts
 from .guard import UnsafeSQLError, enforce_readonly
-from .metric_check import missing_conditions
+from .metric_check import missing_conditions, missing_product_filters
 from .metric_intent import (
     all_order_states,
     catalog_only,
@@ -18,6 +18,7 @@ from .metric_intent import (
     mentions_metric,
     purchaser_count_only,
 )
+from .product_scope import BRAND_COLUMN, CATEGORY_COLUMN, recall_product_scope
 from .progress import emit
 from .result_shape import directly_counts_order_rows, result_shape_notes
 from .state import Context, QueryState
@@ -99,9 +100,13 @@ async def recall_value(state: QueryState, runtime: Runtime[Context]) -> dict:
         for h in await runtime.context.values.search(kw, runtime.context.settings.value_top_k):
             key = (h.column_id, h.value)
             found[key] = max(found.get(key, 0.0), h.score)
+    product_scope = await recall_product_scope(state["question"], runtime.context.values)
+    if product_scope:
+        found[(BRAND_COLUMN, product_scope["brand"])] = 1.0
+        found[(CATEGORY_COLUMN, product_scope["category"])] = 1.0
     hits = [{"column_id": c, "value": v} for (c, v), _ in sorted(found.items(), key=lambda kv: -kv[1])]
     emit("recall_value", "success", "、".join(h["value"] for h in hits) or "无")
-    return {"value_hits": hits}
+    return {"value_hits": hits, "product_scope": product_scope}
 
 
 async def merge_retrieved(state: QueryState, runtime: Runtime[Context]) -> dict:
@@ -208,9 +213,12 @@ async def filter_table(state: QueryState, runtime: Runtime[Context]) -> dict:
         selection = {}
     kept = prune_tables(tables, selection)
     explicit = explicit_order_count(state["question"], runtime.context.repo)
-    if explicit:
+    required_columns = list(explicit.relevant_columns) if explicit else []
+    if state.get("product_scope"):
+        required_columns.extend((BRAND_COLUMN, CATEGORY_COLUMN))
+    if required_columns:
         required = {t["name"]: [c["name"] for c in t["columns"]] for t in kept}
-        for column_id in explicit.relevant_columns:
+        for column_id in required_columns:
             column = runtime.context.repo.columns[column_id]
             required.setdefault(column.table, []).append(column.name)
         kept = prune_tables(tables, required)
@@ -299,6 +307,8 @@ def _question_scope(state: QueryState, runtime: Runtime[Context]) -> str:
     question = state["question"]
     repo = runtime.context.repo
     notes = result_shape_notes(question)
+    if scope := state.get("product_scope"):
+        notes.append(f"商品范围同时要求品牌 {scope['brand']!r} 和品类 {scope['category']!r}，请在 dim_product 上分别使用等值条件。")
     if purchaser_count_only(question, repo):
         notes.append("统计的是买过或下过单的独立用户。同一用户有多笔订单只计一次，使用 COUNT(DISTINCT fact_order.user_id) 或先按用户去重再计数。")
         if "成功购买" in question or "购买成功" in question:
@@ -379,6 +389,10 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
             msg = f"已纠错 {retries} 次仍未通过校验：{msg}"
         emit("validate_sql", "error", msg)
         return {"error": msg}
+    if missing := missing_product_filters(safe_sql, state.get("product_scope", {}), dialect):
+        msg = "SQL 没有准确保留题目指定的商品范围：" + "、".join(missing)
+        emit("validate_sql", "error", msg)
+        return {"error": msg, "metric_issue": False}
     if purchaser_count_only(state["question"], ctx.repo) and directly_counts_order_rows(safe_sql, dialect):
         msg = "问题统计独立用户，但 SQL 直接对订单行或订单 ID 计数。请按 user_id 去重后计数。"
         emit("validate_sql", "error", msg)

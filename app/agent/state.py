@@ -27,6 +27,7 @@ class QueryState(TypedDict, total=False):
     column_hits: list[str]
     metric_hits: list[str]
     value_hits: list[dict]
+    product_scope: dict[str, str]  # 本轮题干明确写出的品牌和品类
     # 汇合 + 过滤之后给 SQL 生成用的上下文
     table_infos: list[dict]
     metric_infos: list[dict]
