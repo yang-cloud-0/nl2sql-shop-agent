@@ -38,6 +38,9 @@ class QueryState(TypedDict, total=False):
     blocked: bool  # 触发只读防护：不进纠错循环，直接拒绝
     metric_issue: bool  # 最近一次校验失败是因为漏了指标口径条件
     result: dict[str, Any]
+    # 故障注入评测专用：第一条 SQL 被改坏时记录故障类型和改坏前的 SQL，线上不会写这两个字段
+    injected_fault: str | None
+    clean_sql: str | None
 
 
 @dataclass

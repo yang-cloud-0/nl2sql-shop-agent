@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 
 from app.config import get_settings
-from app.evaluation import CaseResult, evaluate, load_cases, report_to_dict
+from app.evaluation import CaseResult, evaluate, fault_summary, load_cases, report_to_dict
+from app.fault_injection import KINDS
 from app.main import default_context
 
 
@@ -32,6 +33,8 @@ async def main() -> int:
     parser.add_argument("--only", help="按逗号分隔题号，仅重跑指定用例")
     parser.add_argument("--local", action="store_true", help="不连 Docker 依赖，用本地内存实现")
     parser.add_argument("--no-metric-check", action="store_true", help="关闭指标口径检查，做对照实验")
+    parser.add_argument("--fault", choices=[*KINDS, "all"],
+                        help="故障注入：把模型的第一条 SQL 改坏，检验校验和纠错回边；all 依次跑五类")
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit 必须大于 0")
@@ -65,39 +68,56 @@ async def main() -> int:
     else:
         ctx = await default_context()
     original_metric_check = ctx.settings.check_metric_conditions
+    faults = (KINDS if args.fault == "all" else [args.fault]) if args.fault else [None]
+    settings_info = {
+        "model": ctx.settings.llm_model,
+        "local": args.local,
+        "max_retries": ctx.settings.max_sql_retries if args.max_retries is None else args.max_retries,
+        "embedding_model": ctx.settings.embedding_model,
+        "embedding_dim": ctx.settings.embedding_dim,
+        "llm_timeout": ctx.settings.llm_timeout,
+        "questions": args.questions.as_posix(),
+        "ordered_columns": args.ordered_columns,
+        "session": args.session,
+        "trace_context": args.trace_context,
+    }
+    all_valid = True
+    fault_rows = []
     try:
         if args.no_metric_check:
             ctx.settings.check_metric_conditions = False
-        report = await evaluate(ctx, cases, args.tag, args.max_retries, on_case=print_case,
-                                ordered_columns=args.ordered_columns, trace_context=args.trace_context)
-        data = report_to_dict(report)
-        data["valid"] = not any(case.execution_error for case in report.cases)
-        data["settings"] = {
-            "model": ctx.settings.llm_model,
-            "local": args.local,
-            "check_metric_conditions": ctx.settings.check_metric_conditions,
-            "max_retries": ctx.settings.max_sql_retries if args.max_retries is None else args.max_retries,
-            "embedding_model": ctx.settings.embedding_model,
-            "embedding_dim": ctx.settings.embedding_dim,
-            "llm_timeout": ctx.settings.llm_timeout,
-            "questions": args.questions.as_posix(),
-            "ordered_columns": args.ordered_columns,
-            "session": args.session,
-            "trace_context": args.trace_context,
-        }
+        settings_info["check_metric_conditions"] = ctx.settings.check_metric_conditions
+        for fault in faults:
+            tag = f"{args.tag}-{fault}" if args.fault == "all" else args.tag
+            report = await evaluate(ctx, cases, tag, args.max_retries, on_case=print_case,
+                                    ordered_columns=args.ordered_columns, trace_context=args.trace_context,
+                                    sql_fault=fault)
+            data = report_to_dict(report)
+            data["valid"] = not any(case.execution_error for case in report.cases)
+            data["settings"] = {**settings_info, "fault": fault}
+            if fault:
+                data["fault_summary"] = fault_summary(report.cases)
+                fault_rows.append((fault, data["fault_summary"]))
+            all_valid &= data["valid"]
+            out = Path("eval/results") / f"{tag}.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            print("| 版本 | 题数 | SQL 可执行率 | 结果正确率 | 触发纠错 | 反问 | 平均耗时 |")
+            print("|---|---|---|---|---|---|---|")
+            print(report.markdown_row())
+            for c in report.cases:
+                if not c.correct:
+                    print(f"  ✗ #{c.id} {c.question}  error={c.execution_error or c.error}  sql={c.sql}")
     finally:
         ctx.settings.check_metric_conditions = original_metric_check
         await ctx.engine.dispose()
-    out = Path("eval/results") / f"{args.tag}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("| 版本 | 题数 | SQL 可执行率 | 结果正确率 | 触发纠错 | 反问 | 平均耗时 |")
-    print("|---|---|---|---|---|---|---|")
-    print(report.markdown_row())
-    for c in report.cases:
-        if not c.correct:
-            print(f"  ✗ #{c.id} {c.question}  error={c.execution_error or c.error}  sql={c.sql}")
-    return 0 if data["valid"] else 2
+    if fault_rows:
+        print("\n| 故障 | 有效样本 | 检出 | 修复（有纠错回边） | 无回边时正确 | 被当成不安全拦截 | 未检出且答错 |")
+        print("|---|---|---|---|---|---|---|")
+        for fault, f in fault_rows:
+            print(f"| {fault} | {f['valid']}/{f['applicable']} | {f['detected']} | {f['recovered']} | "
+                  f"{f['correct_without_retry']} | {f['blocked']} | {f['silent_wrong']} |")
+    return 0 if all_valid else 2
 
 
 if __name__ == "__main__":

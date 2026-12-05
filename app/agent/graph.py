@@ -10,6 +10,7 @@ rewrite_question → extract_keywords ─┬─ recall_column ─┐
 from __future__ import annotations
 
 from langgraph.graph import END, START, StateGraph
+from langgraph.runtime import Runtime
 
 from . import nodes
 from .state import Context, QueryState
@@ -30,15 +31,31 @@ def make_after_validate(max_retries: int):
     return after_validate
 
 
-def build_graph(checkpointer=None, max_retries: int = 2):
+def make_faulty_generate(kind: str):
+    """评测用：生成后按 kind 把第一条 SQL 改坏，纠错节点的输出不受影响。见 app/fault_injection.py。"""
+    from ..fault_injection import inject
+
+    async def generate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
+        out = await nodes.generate_sql(state, runtime)
+        dialect = {"mysql": "mysql", "sqlite": "sqlite"}.get(runtime.context.engine.dialect.name, "mysql")
+        bad = inject(out["sql"], kind, dialect)
+        if bad is None:
+            return {**out, "injected_fault": None, "clean_sql": out["sql"]}
+        return {"sql": bad, "injected_fault": kind, "clean_sql": out["sql"]}
+
+    return generate_sql
+
+
+def build_graph(checkpointer=None, max_retries: int = 2, sql_fault: str | None = None):
     g = StateGraph(QueryState, context_schema=Context)
     g.add_node("rewrite_question", nodes.rewrite_question)
     g.add_node("extract_keywords", nodes.extract_keywords)
     for name in RECALL_NODES:
         g.add_node(name, getattr(nodes, name))
     for name in ["merge_retrieved", "filter_table", "filter_metric", "add_extra_context",
-                 "generate_sql", "validate_sql", "correct_sql", "run_sql"]:
+                 "validate_sql", "correct_sql", "run_sql"]:
         g.add_node(name, getattr(nodes, name))
+    g.add_node("generate_sql", make_faulty_generate(sql_fault) if sql_fault else nodes.generate_sql)
 
     g.add_edge(START, "rewrite_question")
     g.add_edge("rewrite_question", "extract_keywords")

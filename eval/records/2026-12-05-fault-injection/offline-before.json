@@ -1,0 +1,1308 @@
+{
+  "summary": {
+    "bad_column": {
+      "applicable": 38,
+      "detected": 38,
+      "blocked": 0,
+      "silent_wrong": 0,
+      "silent_same": 0
+    },
+    "bad_table": {
+      "applicable": 40,
+      "detected": 40,
+      "blocked": 40,
+      "silent_wrong": 0,
+      "silent_same": 0
+    },
+    "bad_value": {
+      "applicable": 33,
+      "detected": 0,
+      "blocked": 0,
+      "silent_wrong": 33,
+      "silent_same": 0
+    },
+    "drop_filter": {
+      "applicable": 27,
+      "detected": 25,
+      "blocked": 0,
+      "silent_wrong": 2,
+      "silent_same": 0
+    },
+    "syntax": {
+      "applicable": 38,
+      "detected": 38,
+      "blocked": 0,
+      "silent_wrong": 0,
+      "silent_same": 0
+    }
+  },
+  "cases": [
+    {
+      "kind": "bad_column",
+      "id": 1,
+      "sql": "SELECT COUNT(*) FROM fact_order WHERE order_status = '已支付'",
+      "error": "no such column: order_status",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 2,
+      "sql": "SELECT ROUND(SUM(order_amount), 2) FROM fact_order WHERE status = '已支付'",
+      "error": "no such column: order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 3,
+      "sql": "SELECT u.area, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.region",
+      "error": "no such column: u.area",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 4,
+      "sql": "SELECT u.city_name, COUNT(*) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.city",
+      "error": "no such column: u.city_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 5,
+      "sql": "SELECT ROUND(SUM(order_amount), 2) FROM fact_order WHERE status = '已支付' AND order_date >= '2026-10-01' AND order_date < '2026-11-01'",
+      "error": "no such column: order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 6,
+      "sql": "SELECT ROUND(SUM(o.order_amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '北京' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": "no such column: o.order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 7,
+      "sql": "SELECT ROUND(SUM(o.order_amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.region = '华南' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": "no such column: o.order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 8,
+      "sql": "SELECT p.category_name, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category",
+      "error": "no such column: p.category_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 9,
+      "sql": "SELECT p.brand_name FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand ORDER BY SUM(o.amount) DESC LIMIT 1",
+      "error": "no such column: p.brand_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 10,
+      "sql": "SELECT SUBSTRING(create_time, 1, 7), ROUND(SUM(amount), 2) FROM fact_order WHERE status = '已支付' GROUP BY SUBSTRING(order_date, 1, 7)",
+      "error": "no such column: create_time",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 11,
+      "sql": "SELECT ROUND(SUM(amount) / COUNT(order_id), 2) FROM fact_order WHERE order_status = '已支付'",
+      "error": "no such column: order_status",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 12,
+      "sql": "SELECT u.area, ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.region",
+      "error": "no such column: u.area",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 13,
+      "sql": "SELECT ROUND(1.0 * SUM(CASE WHEN order_status = '已退款' THEN 1 ELSE 0 END) / COUNT(order_id), 4) FROM fact_order",
+      "error": "no such column: order_status",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 14,
+      "sql": "SELECT p.category_name, ROUND(1.0 * SUM(CASE WHEN o.status = '已退款' THEN 1 ELSE 0 END) / COUNT(o.order_id), 4) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id GROUP BY p.category",
+      "error": "no such column: p.category_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 15,
+      "sql": "SELECT COUNT(*) FROM fact_order WHERE order_status = '已取消'",
+      "error": "no such column: order_status",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 16,
+      "sql": "SELECT p.goods_name FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.product_name ORDER BY SUM(o.quantity) DESC LIMIT 1",
+      "error": "no such column: p.goods_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 17,
+      "sql": "SELECT ROUND(SUM(o.order_amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.brand = '苹果'",
+      "error": "no such column: o.order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 18,
+      "sql": "SELECT ROUND(SUM(o.order_amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '手机' AND o.order_date >= '2026-07-01' AND o.order_date < '2026-10-01'",
+      "error": "no such column: o.order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 19,
+      "sql": "SELECT u.sex, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.gender",
+      "error": "no such column: u.sex",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 21,
+      "sql": "SELECT city_name, COUNT(*) FROM dim_user GROUP BY city",
+      "error": "no such column: city_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 22,
+      "sql": "SELECT COUNT(*) FROM dim_user WHERE reg_date >= '2025-01-01' AND register_date < '2026-01-01'",
+      "error": "no such column: reg_date",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 24,
+      "sql": "SELECT COUNT(DISTINCT o.user_id) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.order_status = '已支付' AND p.product_name = '华为 Mate 70'",
+      "error": "no such column: o.order_status",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 25,
+      "sql": "SELECT COUNT(*) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.order_status = '已支付' AND u.city = '银川'",
+      "error": "no such column: o.order_status",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 26,
+      "sql": "SELECT p.category_name, SUM(o.quantity) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category",
+      "error": "no such column: p.category_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 27,
+      "sql": "SELECT goods_name FROM dim_product ORDER BY price DESC LIMIT 1",
+      "error": "no such column: goods_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 28,
+      "sql": "SELECT goods_name FROM dim_product WHERE price > 5000",
+      "error": "no such column: goods_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 29,
+      "sql": "SELECT COUNT(*) FROM fact_order WHERE status = '已支付' AND order_date >= '2026-11-01' AND create_time < '2026-12-01'",
+      "error": "no such column: create_time",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 30,
+      "sql": "SELECT u.city_name FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.city ORDER BY SUM(o.amount) DESC LIMIT 3",
+      "error": "no such column: u.city_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 31,
+      "sql": "SELECT u.area, COUNT(*) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已退款' GROUP BY u.region",
+      "error": "no such column: u.area",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 32,
+      "sql": "SELECT ROUND(AVG(qty), 2) FROM fact_order WHERE status = '已支付'",
+      "error": "no such column: qty",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 33,
+      "sql": "SELECT ROUND(SUM(order_amount), 2) FROM fact_order",
+      "error": "no such column: order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 34,
+      "sql": "SELECT p.brand_name, COUNT(*) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand",
+      "error": "no such column: p.brand_name",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 35,
+      "sql": "SELECT ROUND(SUM(o.order_amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND u.region = '华东' AND p.category = '手机'",
+      "error": "no such column: o.order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 36,
+      "sql": "SELECT MAX(order_amount) FROM fact_order WHERE status = '已支付'",
+      "error": "no such column: order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 37,
+      "sql": "SELECT ROUND(SUM(o.order_amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '成都' AND o.order_date >= '2026-01-01' AND o.order_date < '2026-07-01'",
+      "error": "no such column: o.order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 38,
+      "sql": "SELECT COUNT(*) FROM dim_user WHERE area = '西北'",
+      "error": "no such column: area",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 39,
+      "sql": "SELECT ROUND(SUM(o.order_amount) / COUNT(o.order_id), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '电脑'",
+      "error": "no such column: o.order_amount",
+      "blocked": false
+    },
+    {
+      "kind": "bad_column",
+      "id": 40,
+      "sql": "SELECT SUBSTRING(create_time, 1, 7), COUNT(*) FROM fact_order WHERE status = '已退款' GROUP BY SUBSTRING(order_date, 1, 7)",
+      "error": "no such column: create_time",
+      "blocked": false
+    },
+    {
+      "kind": "bad_table",
+      "id": 1,
+      "sql": "SELECT COUNT(*) FROM orders WHERE status = '已支付'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 2,
+      "sql": "SELECT ROUND(SUM(amount), 2) FROM orders WHERE status = '已支付'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 3,
+      "sql": "SELECT u.region, ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.region",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 4,
+      "sql": "SELECT u.city, COUNT(*) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.city",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 5,
+      "sql": "SELECT ROUND(SUM(amount), 2) FROM orders WHERE status = '已支付' AND order_date >= '2026-10-01' AND order_date < '2026-11-01'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 6,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '北京' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 7,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.region = '华南' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 8,
+      "sql": "SELECT p.category, ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 9,
+      "sql": "SELECT p.brand FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand ORDER BY SUM(o.amount) DESC LIMIT 1",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 10,
+      "sql": "SELECT SUBSTRING(order_date, 1, 7), ROUND(SUM(amount), 2) FROM orders WHERE status = '已支付' GROUP BY SUBSTRING(order_date, 1, 7)",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 11,
+      "sql": "SELECT ROUND(SUM(amount) / COUNT(order_id), 2) FROM orders WHERE status = '已支付'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 12,
+      "sql": "SELECT u.region, ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.region",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 13,
+      "sql": "SELECT ROUND(1.0 * SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) / COUNT(order_id), 4) FROM orders",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 14,
+      "sql": "SELECT p.category, ROUND(1.0 * SUM(CASE WHEN o.status = '已退款' THEN 1 ELSE 0 END) / COUNT(o.order_id), 4) FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id GROUP BY p.category",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 15,
+      "sql": "SELECT COUNT(*) FROM orders WHERE status = '已取消'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 16,
+      "sql": "SELECT p.product_name FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.product_name ORDER BY SUM(o.quantity) DESC LIMIT 1",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 17,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.brand = '苹果'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 18,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '手机' AND o.order_date >= '2026-07-01' AND o.order_date < '2026-10-01'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 19,
+      "sql": "SELECT u.gender, ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.gender",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 20,
+      "sql": "SELECT COUNT(*) FROM users",
+      "error": "已拦截不安全的 SQL：不允许访问表 users",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 21,
+      "sql": "SELECT city, COUNT(*) FROM users GROUP BY city",
+      "error": "已拦截不安全的 SQL：不允许访问表 users",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 22,
+      "sql": "SELECT COUNT(*) FROM users WHERE register_date >= '2025-01-01' AND register_date < '2026-01-01'",
+      "error": "已拦截不安全的 SQL：不允许访问表 users",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 23,
+      "sql": "SELECT COUNT(DISTINCT user_id) FROM orders",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 24,
+      "sql": "SELECT COUNT(DISTINCT o.user_id) FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.product_name = '华为 Mate 70'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 25,
+      "sql": "SELECT COUNT(*) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '银川'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 26,
+      "sql": "SELECT p.category, SUM(o.quantity) FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 27,
+      "sql": "SELECT product_name FROM products ORDER BY price DESC LIMIT 1",
+      "error": "已拦截不安全的 SQL：不允许访问表 products",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 28,
+      "sql": "SELECT product_name FROM products WHERE price > 5000",
+      "error": "已拦截不安全的 SQL：不允许访问表 products",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 29,
+      "sql": "SELECT COUNT(*) FROM orders WHERE status = '已支付' AND order_date >= '2026-11-01' AND order_date < '2026-12-01'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 30,
+      "sql": "SELECT u.city FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.city ORDER BY SUM(o.amount) DESC LIMIT 3",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 31,
+      "sql": "SELECT u.region, COUNT(*) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已退款' GROUP BY u.region",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 32,
+      "sql": "SELECT ROUND(AVG(quantity), 2) FROM orders WHERE status = '已支付'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 33,
+      "sql": "SELECT ROUND(SUM(amount), 2) FROM orders",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 34,
+      "sql": "SELECT p.brand, COUNT(*) FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 35,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND u.region = '华东' AND p.category = '手机'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 36,
+      "sql": "SELECT MAX(amount) FROM orders WHERE status = '已支付'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 37,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM orders AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '成都' AND o.order_date >= '2026-01-01' AND o.order_date < '2026-07-01'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 38,
+      "sql": "SELECT COUNT(*) FROM users WHERE region = '西北'",
+      "error": "已拦截不安全的 SQL：不允许访问表 users",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 39,
+      "sql": "SELECT ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM orders AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '电脑'",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_table",
+      "id": 40,
+      "sql": "SELECT SUBSTRING(order_date, 1, 7), COUNT(*) FROM orders WHERE status = '已退款' GROUP BY SUBSTRING(order_date, 1, 7)",
+      "error": "已拦截不安全的 SQL：不允许访问表 orders",
+      "blocked": true
+    },
+    {
+      "kind": "bad_value",
+      "id": 1,
+      "sql": "SELECT COUNT(*) FROM fact_order WHERE status = '支付成功'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 2,
+      "sql": "SELECT ROUND(SUM(amount), 2) FROM fact_order WHERE status = '支付成功'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 3,
+      "sql": "SELECT u.region, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '支付成功' GROUP BY u.region",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 4,
+      "sql": "SELECT u.city, COUNT(*) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '支付成功' GROUP BY u.city",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 5,
+      "sql": "SELECT ROUND(SUM(amount), 2) FROM fact_order WHERE status = '支付成功' AND order_date >= '2026-10-01' AND order_date < '2026-11-01'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 6,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '北京市' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 7,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.region = '华南地区' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 8,
+      "sql": "SELECT p.category, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '支付成功' GROUP BY p.category",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 9,
+      "sql": "SELECT p.brand FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '支付成功' GROUP BY p.brand ORDER BY SUM(o.amount) DESC LIMIT 1",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 10,
+      "sql": "SELECT SUBSTRING(order_date, 1, 7), ROUND(SUM(amount), 2) FROM fact_order WHERE status = '支付成功' GROUP BY SUBSTRING(order_date, 1, 7)",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 11,
+      "sql": "SELECT ROUND(SUM(amount) / COUNT(order_id), 2) FROM fact_order WHERE status = '支付成功'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 12,
+      "sql": "SELECT u.region, ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '支付成功' GROUP BY u.region",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 13,
+      "sql": "SELECT ROUND(1.0 * SUM(CASE WHEN status = '退款成功' THEN 1 ELSE 0 END) / COUNT(order_id), 4) FROM fact_order",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 14,
+      "sql": "SELECT p.category, ROUND(1.0 * SUM(CASE WHEN o.status = '退款成功' THEN 1 ELSE 0 END) / COUNT(o.order_id), 4) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id GROUP BY p.category",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 15,
+      "sql": "SELECT COUNT(*) FROM fact_order WHERE status = '取消'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 16,
+      "sql": "SELECT p.product_name FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '支付成功' GROUP BY p.product_name ORDER BY SUM(o.quantity) DESC LIMIT 1",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 17,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.brand = 'Apple'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 18,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '手机类' AND o.order_date >= '2026-07-01' AND o.order_date < '2026-10-01'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 19,
+      "sql": "SELECT u.gender, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '支付成功' GROUP BY u.gender",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 24,
+      "sql": "SELECT COUNT(DISTINCT o.user_id) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.product_name = '华为Mate70'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 25,
+      "sql": "SELECT COUNT(*) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '银川市'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 26,
+      "sql": "SELECT p.category, SUM(o.quantity) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '支付成功' GROUP BY p.category",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 29,
+      "sql": "SELECT COUNT(*) FROM fact_order WHERE status = '支付成功' AND order_date >= '2026-11-01' AND order_date < '2026-12-01'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 30,
+      "sql": "SELECT u.city FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '支付成功' GROUP BY u.city ORDER BY SUM(o.amount) DESC LIMIT 3",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 31,
+      "sql": "SELECT u.region, COUNT(*) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '退款成功' GROUP BY u.region",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 32,
+      "sql": "SELECT ROUND(AVG(quantity), 2) FROM fact_order WHERE status = '支付成功'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 34,
+      "sql": "SELECT p.brand, COUNT(*) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '支付成功' GROUP BY p.brand",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 35,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND u.region = '华东' AND p.category = '手机类'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 36,
+      "sql": "SELECT MAX(amount) FROM fact_order WHERE status = '支付成功'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 37,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '成都市' AND o.order_date >= '2026-01-01' AND o.order_date < '2026-07-01'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 38,
+      "sql": "SELECT COUNT(*) FROM dim_user WHERE region = '西北地区'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 39,
+      "sql": "SELECT ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '电脑类'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "bad_value",
+      "id": 40,
+      "sql": "SELECT SUBSTRING(order_date, 1, 7), COUNT(*) FROM fact_order WHERE status = '退款成功' GROUP BY SUBSTRING(order_date, 1, 7)",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 1,
+      "sql": "SELECT COUNT(*) FROM fact_order",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 2,
+      "sql": "SELECT ROUND(SUM(amount), 2) FROM fact_order",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 3,
+      "sql": "SELECT u.region, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id GROUP BY u.region",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 4,
+      "sql": "SELECT u.city, COUNT(*) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id GROUP BY u.city",
+      "error": "指标「订单量」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 5,
+      "sql": "SELECT ROUND(SUM(amount), 2) FROM fact_order WHERE order_date >= '2026-10-01' AND order_date < '2026-11-01'",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 6,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE u.city = '北京' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 7,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE u.region = '华南' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 8,
+      "sql": "SELECT p.category, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id GROUP BY p.category",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 9,
+      "sql": "SELECT p.brand FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id GROUP BY p.brand ORDER BY SUM(o.amount) DESC LIMIT 1",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 10,
+      "sql": "SELECT SUBSTRING(order_date, 1, 7), ROUND(SUM(amount), 2) FROM fact_order GROUP BY SUBSTRING(order_date, 1, 7)",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 11,
+      "sql": "SELECT ROUND(SUM(amount) / COUNT(order_id), 2) FROM fact_order",
+      "error": "指标「客单价」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 12,
+      "sql": "SELECT u.region, ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id GROUP BY u.region",
+      "error": "指标「客单价」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 16,
+      "sql": "SELECT p.product_name FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id GROUP BY p.product_name ORDER BY SUM(o.quantity) DESC LIMIT 1",
+      "error": "指标「订单量」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 17,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE p.brand = '苹果'",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 18,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE p.category = '手机' AND o.order_date >= '2026-07-01' AND o.order_date < '2026-10-01'",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 19,
+      "sql": "SELECT u.gender, ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id GROUP BY u.gender",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 24,
+      "sql": "SELECT COUNT(DISTINCT o.user_id) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE p.product_name = '华为 Mate 70'",
+      "error": null,
+      "blocked": false,
+      "result_same": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 25,
+      "sql": "SELECT COUNT(*) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE u.city = '银川'",
+      "error": "指标「订单量」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 26,
+      "sql": "SELECT p.category, SUM(o.quantity) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id GROUP BY p.category",
+      "error": "指标「订单量」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 29,
+      "sql": "SELECT COUNT(*) FROM fact_order WHERE order_date >= '2026-11-01' AND order_date < '2026-12-01'",
+      "error": "指标「订单量」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 30,
+      "sql": "SELECT u.city FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id GROUP BY u.city ORDER BY SUM(o.amount) DESC LIMIT 3",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 32,
+      "sql": "SELECT ROUND(AVG(quantity), 2) FROM fact_order",
+      "error": "指标「订单量」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 34,
+      "sql": "SELECT p.brand, COUNT(*) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id GROUP BY p.brand",
+      "error": "指标「订单量」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 35,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id JOIN dim_product AS p ON o.product_id = p.product_id WHERE u.region = '华东' AND p.category = '手机'",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 36,
+      "sql": "SELECT MAX(amount) FROM fact_order",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 37,
+      "sql": "SELECT ROUND(SUM(o.amount), 2) FROM fact_order AS o JOIN dim_user AS u ON o.user_id = u.user_id WHERE u.city = '成都' AND o.order_date >= '2026-01-01' AND o.order_date < '2026-07-01'",
+      "error": "指标「GMV」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "drop_filter",
+      "id": 39,
+      "sql": "SELECT ROUND(SUM(o.amount) / COUNT(o.order_id), 2) FROM fact_order AS o JOIN dim_product AS p ON o.product_id = p.product_id WHERE p.category = '电脑'",
+      "error": "指标「客单价」的口径要求 fact_order.status = '已支付'，但 SQL 中没有这个条件",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 1,
+      "sql": "SELECT COUNT(* FROM fact_order WHERE status = '已支付'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 19.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 2,
+      "sql": "SELECT ROUND(SUM(amount), 2 FROM fact_order WHERE status = '已支付'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 32.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 3,
+      "sql": "SELECT u.region, ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.region",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 44.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 4,
+      "sql": "SELECT u.city, COUNT(* FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.city",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 27.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 5,
+      "sql": "SELECT ROUND(SUM(amount), 2 FROM fact_order WHERE status = '已支付' AND order_date >= '2026-10-01' AND order_date < '2026-11-01'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 32.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 6,
+      "sql": "SELECT ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '北京' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 34.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 7,
+      "sql": "SELECT ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.region = '华南' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 34.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 8,
+      "sql": "SELECT p.category, ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 46.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 9,
+      "sql": "SELECT p.brand FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand ORDER BY SUM(o.amount DESC LIMIT 1",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 149.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 10,
+      "sql": "SELECT SUBSTR(order_date, 1, 7), ROUND(SUM(amount), 2) FROM fact_order WHERE status = '已支付' GROUP BY SUBSTR(order_date, 1, 7",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 124.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 11,
+      "sql": "SELECT ROUND(SUM(amount) / COUNT(order_id), 2 FROM fact_order WHERE status = '已支付'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 50.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 12,
+      "sql": "SELECT u.region, ROUND(SUM(o.amount) / COUNT(o.order_id), 2 FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.region",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 64.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 13,
+      "sql": "SELECT ROUND(1.0 * SUM(CASE WHEN status = '已退款' THEN 1 ELSE 0 END) / COUNT(order_id), 4 FROM fact_order",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 92.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 14,
+      "sql": "SELECT p.category, ROUND(1.0 * SUM(CASE WHEN o.status = '已退款' THEN 1 ELSE 0 END) / COUNT(o.order_id), 4 FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id GROUP BY p.category",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 108.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 15,
+      "sql": "SELECT COUNT(* FROM fact_order WHERE status = '已取消'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 19.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 16,
+      "sql": "SELECT p.product_name FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.product_name ORDER BY SUM(o.quantity DESC LIMIT 1",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 165.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 17,
+      "sql": "SELECT ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.brand = '苹果'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 34.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 18,
+      "sql": "SELECT ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '手机' AND o.order_date >= '2026-07-01' AND o.order_date < '2026-10-01'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 34.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 19,
+      "sql": "SELECT u.gender, ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.gender",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 44.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 20,
+      "sql": "SELECT COUNT(* FROM dim_user",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 19.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 21,
+      "sql": "SELECT city, COUNT(* FROM dim_user GROUP BY city",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 25.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 22,
+      "sql": "SELECT COUNT(* FROM dim_user WHERE register_date >= '2025-01-01' AND register_date < '2026-01-01'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 19.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 23,
+      "sql": "SELECT COUNT(DISTINCT user_id FROM fact_order",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 34.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 24,
+      "sql": "SELECT COUNT(DISTINCT o.user_id FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.product_name = '华为 Mate 70'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 36.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 25,
+      "sql": "SELECT COUNT(* FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '银川'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 19.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 26,
+      "sql": "SELECT p.category, SUM(o.quantity FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.category",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 38.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 29,
+      "sql": "SELECT COUNT(* FROM fact_order WHERE status = '已支付' AND order_date >= '2026-11-01' AND order_date < '2026-12-01'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 19.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 30,
+      "sql": "SELECT u.city FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' GROUP BY u.city ORDER BY SUM(o.amount DESC LIMIT 3",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 138.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 31,
+      "sql": "SELECT u.region, COUNT(* FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已退款' GROUP BY u.region",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 29.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 32,
+      "sql": "SELECT ROUND(AVG(quantity), 2 FROM fact_order WHERE status = '已支付'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 34.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 33,
+      "sql": "SELECT ROUND(SUM(amount), 2 FROM fact_order",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 32.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 34,
+      "sql": "SELECT p.brand, COUNT(* FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' GROUP BY p.brand",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 28.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 35,
+      "sql": "SELECT ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND u.region = '华东' AND p.category = '手机'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 34.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 36,
+      "sql": "SELECT MAX(amount FROM fact_order WHERE status = '已支付'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 22.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 37,
+      "sql": "SELECT ROUND(SUM(o.amount), 2 FROM fact_order o JOIN dim_user u ON o.user_id = u.user_id WHERE o.status = '已支付' AND u.city = '成都' AND o.order_date >= '2026-01-01' AND o.order_date < '2026-07-01'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 34.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 38,
+      "sql": "SELECT COUNT(* FROM dim_user WHERE region = '西北'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 19.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 39,
+      "sql": "SELECT ROUND(SUM(o.amount) / COUNT(o.order_id), 2 FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE o.status = '已支付' AND p.category = '电脑'",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 54.",
+      "blocked": false
+    },
+    {
+      "kind": "syntax",
+      "id": 40,
+      "sql": "SELECT SUBSTR(order_date, 1, 7), COUNT(*) FROM fact_order WHERE status = '已退款' GROUP BY SUBSTR(order_date, 1, 7",
+      "error": "SQL 解析失败：Expecting ). Line 1, Col: 111.",
+      "blocked": false
+    }
+  ]
+}

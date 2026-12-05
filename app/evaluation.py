@@ -42,6 +42,12 @@ class CaseResult:
     returned: dict | None = None
     expected: dict | None = None
     context_trace: dict | None = None
+    # 故障注入评测：fault 为本轮注入的故障类型，没注入（题目不适用或未开启）为 None
+    fault: str | None = None
+    clean_sql: str | None = None  # 改坏之前模型原本生成的 SQL
+    clean_correct: bool | None = None  # 原 SQL 本身对不对；原本就错的题不计入修复率
+    detected: bool | None = None  # 第一次校验是否报错（检出）
+    blocked: bool = False  # 被只读防护当成不安全 SQL 直接拒绝
 
 
 @dataclass
@@ -111,6 +117,7 @@ async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = N
     selected_metrics = []
     metric_blocks = []
     context_trace = {} if trace_context else None
+    fault = clean_sql = detected = None
     for attempt in range(2):  # 最多处理一次反问
         interrupted = None
         async for mode, chunk in graph.astream(payload, cfg, context=ctx, stream_mode=["values", "updates"]):
@@ -135,9 +142,14 @@ async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = N
                     selected_metrics = [m["name"] for m in chunk["filter_metric"]["metric_infos"]]
                 if "generate_sql" in chunk:
                     latest_sql = first_sql = chunk["generate_sql"]["sql"]
+                    fault = chunk["generate_sql"].get("injected_fault")
+                    clean_sql = chunk["generate_sql"].get("clean_sql")
+                    detected = None
                 if "correct_sql" in chunk:
                     latest_sql = chunk["correct_sql"]["sql"]
                 validation = chunk.get("validate_sql") or {}
+                if "validate_sql" in chunk and detected is None:
+                    detected = bool(validation.get("error"))
                 if validation.get("metric_issue"):
                     metric_blocks.append({"sql": latest_sql, "reason": validation["error"]})
             elif mode == "values":
@@ -155,6 +167,13 @@ async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = N
     # 同一会话的状态里可能仍有上一轮的 SQL 和结果，只计本轮 run_sql 的输出。
     executable = bool(not error and returned is not None and "rows" in returned and first_sql)
     correct = executable and same_result(returned["rows"], gold["rows"], ordered_columns=ordered_columns)
+    clean_correct = None
+    if fault and clean_sql:
+        try:
+            clean_rows = (await run_query(ctx.engine, clean_sql))["rows"]
+            clean_correct = same_result(clean_rows, gold["rows"], ordered_columns=ordered_columns)
+        except Exception:
+            clean_correct = False
     return CaseResult(
         id=case["id"], question=case["question"], executable=executable, correct=correct,
         retries=final.get("retries", 0), clarified=clarified, seconds=round(seconds, 2),
@@ -162,15 +181,19 @@ async def run_case(graph, ctx: Context, case: dict, *, thread_id: str | None = N
         metric_candidates=metric_candidates, selected_metrics=selected_metrics, metric_blocks=metric_blocks,
         executed_question=executed_question, clarification_answer=clarification_answer, returned=returned, expected=gold,
         context_trace=context_trace,
+        fault=fault, clean_sql=clean_sql if fault else None, clean_correct=clean_correct,
+        detected=detected if fault else None, blocked=bool(final.get("blocked")) if fault else False,
     )
 
 
 async def evaluate(
     ctx: Context, cases: list[dict], tag: str, max_retries: int | None = None,
     on_case: Callable[[CaseResult], None] | None = None,
-    *, ordered_columns: bool = False, trace_context: bool = False,
+    *, ordered_columns: bool = False, trace_context: bool = False, sql_fault: str | None = None,
 ) -> Report:
-    graph = build_graph(checkpointer=InMemorySaver(), max_retries=ctx.settings.max_sql_retries if max_retries is None else max_retries)
+    graph = build_graph(checkpointer=InMemorySaver(),
+                        max_retries=ctx.settings.max_sql_retries if max_retries is None else max_retries,
+                        sql_fault=sql_fault)
     results = []
     run_id = uuid.uuid4().hex
     turns: dict[str, int] = {}
@@ -210,3 +233,30 @@ async def evaluate(
 
 def report_to_dict(report: Report) -> dict:
     return asdict(report)
+
+
+def fault_summary(cases: list[CaseResult]) -> dict:
+    """故障注入的汇总口径：
+    - 适用：这道题的 SQL 能注入这类故障；
+    - 有效样本：适用，且改坏前的原 SQL 结果正确（原本就错的题，修没修好说明不了纠错能力）；
+    - 检出率：有效样本里第一次校验就报错的比例；
+    - 修复率：有效样本里最终结果正确的比例；
+    - 无纠错回边时的正确率：同一批样本里“没检出且结果仍正确”的比例。没有回边时检出即失败，
+      没检出则执行同一条 SQL，所以可以从本次运行精确推出，不必再跑一遍。
+    """
+    applied = [c for c in cases if c.fault]
+    valid = [c for c in applied if c.clean_correct]
+    n = len(valid) or 1
+    return {
+        "applicable": len(applied),
+        "valid": len(valid),
+        "detected": sum(bool(c.detected) for c in valid),
+        "recovered": sum(c.correct for c in valid),
+        "blocked": sum(c.blocked for c in valid),
+        "silent_wrong": sum(not c.detected and not c.correct for c in valid),
+        "correct_without_retry": sum(not c.detected and c.correct for c in valid),
+        "detect_rate": sum(bool(c.detected) for c in valid) / n,
+        "recover_rate": sum(c.correct for c in valid) / n,
+        "no_retry_rate": sum(not c.detected and c.correct for c in valid) / n,
+        "avg_retries_recovered": (sum(c.retries for c in valid if c.correct) / max(1, sum(c.correct for c in valid))),
+    }
