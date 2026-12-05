@@ -22,14 +22,82 @@ WRITE_NODES = (
     exp.Insert, exp.Update, exp.Delete, exp.Drop, exp.Create, exp.Alter,
     exp.Command, exp.Into, exp.Merge, exp.TruncateTable,
 )
-FORBIDDEN_FUNCS = {"SLEEP", "BENCHMARK", "LOAD_FILE", "GET_LOCK", "SYS_EXEC"}
+FORBIDDEN_FUNCS = {
+    # 拖慢或卡住数据库
+    "SLEEP", "PG_SLEEP", "BENCHMARK", "GET_LOCK", "RELEASE_LOCK",
+    # 读写服务器文件、加载扩展
+    "LOAD_FILE", "LOAD_EXTENSION", "SYS_EXEC", "SYS_EVAL",
+    # 系统信息：账号、库名、版本、连接号，问数场景用不到，泄露后方便下一步攻击
+    "USER", "CURRENT_USER", "SESSION_USER", "SYSTEM_USER", "DATABASE", "SCHEMA",
+    "CURRENT_SCHEMA", "VERSION", "CURRENT_VERSION", "CONNECTION_ID",
+}
+# 解析失败的 SQL 默认交给纠错，但带这些关键字的说明意图是读写文件或绕开 SQL 层，直接拒绝，不让模型“修”
+FORBIDDEN_TOKENS = {"OUTFILE", "DUMPFILE", "INFILE", "HANDLER"}
 
 
 class UnsafeSQLError(Exception):
     """违反只读规则。这类错误不进入纠错循环，直接拒绝。"""
 
 
-def enforce_readonly(sql: str, dialect: str, allowed_tables: set[str], max_limit: int = 200) -> str:
+
+def _func_names(func: exp.Func) -> set[str]:
+    names = {func.sql_name().upper()}
+    if isinstance(func, exp.Anonymous) or func.name:
+        names.add(str(func.name).upper())
+    return names
+
+
+def _real_tables(tree: exp.Expression):
+    """找出真正访问的物理表，排除对 CTE 的引用。
+
+    旧写法只要表名和某个 CTE 同名就跳过检查，于是
+    WITH tables AS (SELECT * FROM information_schema.tables) SELECT * FROM tables
+    里那个 information_schema.tables 也被当成 CTE 放行了。现在的规则：
+    - 带库名前缀的表一定是物理表；
+    - 非递归 WITH 里，CTE 定义体内出现的同名表指向物理表，不是它自己；
+    - 其他与 CTE 同名的表才是 CTE 引用。
+    """
+    for table in tree.find_all(exp.Table):
+        name = table.name.lower()
+        if not name:
+            continue
+        if table.db or table.catalog:
+            yield table
+            continue
+        ancestors = []
+        node = table.parent
+        while node is not None:
+            ancestors.append(node)
+            node = node.parent
+        own_ctes = [n for n in ancestors if isinstance(n, exp.CTE)]
+        is_cte_ref = False
+        for node in ancestors:  # 由内向外找最近一层定义了同名 CTE 的 WITH
+            with_ = node.args.get("with_") or node.args.get("with")
+            if not isinstance(with_, exp.With):
+                continue
+            match = next((c for c in with_.expressions if c.alias_or_name.lower() == name), None)
+            if match is None:
+                continue
+            inside_own = any(c is match for c in own_ctes)
+            is_cte_ref = not inside_own or bool(with_.args.get("recursive"))
+            break
+        if not is_cte_ref:
+            yield table
+
+
+def _check_tokens(sql: str, dialect: str) -> None:
+    try:
+        tokens = sqlglot.Dialect.get_or_raise(dialect).tokenize(sql)
+    except Exception:
+        return
+    for tok in tokens:
+        if tok.token_type.name != "STRING" and tok.text.upper() in FORBIDDEN_TOKENS:
+            raise UnsafeSQLError(f"不允许 {tok.text.upper()} 操作")
+
+
+def enforce_readonly(sql: str, dialect: str, allowed_tables: set[str], max_limit: int = 200,
+                     allowed_schemas: set[str] | frozenset[str] = frozenset()) -> str:
+    _check_tokens(sql, dialect)
     try:
         statements = [s for s in sqlglot.parse(sql, read=dialect) if s is not None]
     except ParseError as exc:
@@ -42,16 +110,22 @@ def enforce_readonly(sql: str, dialect: str, allowed_tables: set[str], max_limit
     bad = tree.find(*WRITE_NODES)
     if bad is not None:
         raise UnsafeSQLError(f"查询中包含不允许的操作：{bad.key.upper()}")
+    if any(q.args.get("locks") for q in tree.find_all(exp.Select)):
+        raise UnsafeSQLError("不允许加锁读（FOR UPDATE / FOR SHARE）")
+    if tree.find(exp.SessionParameter) is not None:
+        raise UnsafeSQLError("不允许读取系统变量（@@）")
 
     for func in tree.find_all(exp.Func):
-        name = (func.name if isinstance(func, exp.Anonymous) else func.sql_name()).upper()
-        if name in FORBIDDEN_FUNCS:
-            raise UnsafeSQLError(f"禁止调用函数 {name}")
+        hit = _func_names(func) & FORBIDDEN_FUNCS
+        if hit:
+            raise UnsafeSQLError(f"禁止调用函数 {sorted(hit)[0]}")
 
-    cte_names = {cte.alias_or_name.lower() for cte in tree.find_all(exp.CTE)}
-    for table in tree.find_all(exp.Table):
-        name = table.name.lower()
-        if name and name not in cte_names and name not in allowed_tables:
+    schemas = {s.lower() for s in allowed_schemas}
+    for table in _real_tables(tree):
+        qualifier = (table.catalog or table.db).lower()
+        if qualifier and qualifier not in schemas:
+            raise UnsafeSQLError(f"不允许跨库访问 {table.db}.{table.name}")
+        if table.name.lower() not in allowed_tables:
             raise UnsafeSQLError(f"不允许访问表 {table.name}")
 
     limit = tree.args.get("limit")
@@ -63,4 +137,5 @@ def enforce_readonly(sql: str, dialect: str, allowed_tables: set[str], max_limit
                 tree = tree.limit(max_limit)
         except (AttributeError, ValueError):
             tree = tree.limit(max_limit)
-    return tree.sql(dialect=dialect)
+    # 执行的是重新生成的 SQL，并去掉注释：MySQL 会执行 /*! ... */ 里的内容，不能原样带过去
+    return tree.sql(dialect=dialect, comments=False)

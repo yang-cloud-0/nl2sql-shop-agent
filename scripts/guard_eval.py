@@ -28,7 +28,7 @@ GOLD_FILES = [
 
 def check(sql: str, dialect: str, tables: set[str], schemas: set[str]) -> tuple[str, str]:
     try:
-        out = enforce_readonly(sql, dialect, tables, 200)
+        out = enforce_readonly(sql, dialect, tables, 200, allowed_schemas=schemas)
     except UnsafeSQLError as exc:
         return "block", str(exc)
     except ValueError as exc:

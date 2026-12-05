@@ -368,7 +368,10 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
     ctx = runtime.context
     dialect = {"mysql": "mysql", "sqlite": "sqlite"}.get(ctx.engine.dialect.name, "mysql")
     try:
-        safe_sql = enforce_readonly(state["sql"], dialect, set(ctx.repo.tables), ctx.settings.default_limit)
+        # 只有 MySQL 的本库名可以作为表名前缀，其他库（mysql、information_schema 等）一律拒绝
+        schemas = {ctx.engine.url.database} if dialect == "mysql" and ctx.engine.url.database else set()
+        safe_sql = enforce_readonly(state["sql"], dialect, set(ctx.repo.tables), ctx.settings.default_limit,
+                                    allowed_schemas=schemas)
     except UnsafeSQLError as exc:
         emit("validate_sql", "error", f"已拦截：{exc}")
         return {"error": f"已拦截不安全的 SQL：{exc}", "blocked": True}
