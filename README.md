@@ -81,7 +81,7 @@ python -m app.mcp_server           # 以 stdio 方式启动 MCP Server
 **3. 纠错回边与上限。** 原逻辑是校验失败后纠错一次就直接执行，纠错后的 SQL 没有再校验。改造后 `correct_sql → validate_sql` 形成回边，State 里的 `retries` 计数，默认最多纠错 2 次。达到上限就结束并返回错误，不再调用模型。
 
 **4. 只读防护：两道防线。**
-- 程序层（`guard.py`）：只放行单条 SELECT 或 UNION；拒绝写操作、`SELECT INTO`、元数据里没有登记的表，以及 SLEEP、BENCHMARK、LOAD_FILE；没写 LIMIT 的自动补 200。sqlglot 解析不了的 SQL 交给纠错，不会原样执行。被拦截的 SQL 不交给模型去"修"，直接拒绝，否则提示注入可以诱导模型反复尝试。
+- 程序层（`guard.py`）：只放行单条 SELECT 或 UNION；拒绝写操作、`SELECT INTO`、`INTO OUTFILE`、加锁读、跨库访问、系统变量与 `USER()`/`VERSION()` 等系统函数，以及 SLEEP、BENCHMARK、LOAD_FILE；判断 CTE 引用时区分同名的物理表；没写 LIMIT 的自动补 200，执行的是去掉注释后重新生成的 SQL。普通语法错误和不带库名的未知表名交给纠错，纠错后仍从头过防护。被判为不安全的 SQL 不交给模型去"修"，直接拒绝，否则提示注入可以诱导模型反复尝试。
 - 数据库层：在线查询使用 `readonly` 账号，只有 SELECT 权限（`docker/mysql/02_readonly_user.sql`），会话级 `MAX_EXECUTION_TIME=5s`。
 
 **5. 多轮追问与口径反问。** checkpointer 按 `session_id` 保存状态，`history` 字段以 `operator.add` 作为 reducer，只记录成功的轮次。追问"那华南呢"时，`rewrite_question` 结合最近 3 轮的问题和 SQL，把它改写成一个完整的问题。"销售额"既可能指 GMV（只算已支付），也可能指下单金额（含退款），这时 `filter_metric` 调用 `interrupt()` 暂停整张图，前端收到 `clarify` 事件，用户选择后带上 `answer` 再请求一次，图通过 `Command(resume=...)` 从这个节点继续执行。
@@ -176,6 +176,18 @@ v2 评测的 9 道错题里，有 4 道（#4、#25、#29、#34）SQL 都能执�
 ### 多轮商品品类修复
 
 重跑会话 B 并追踪上下文，发现「手机」没有召回成具体值，`category` 字段随后在筛选阶段被裁掉。修复后从商品索引确认题干中的品牌和品类，保留对应字段并校验 SQL。20 题同题回归 **18/20 → 20/20**，新增同品牌跨品类 **6/6**。原 40 题本轮 **39/40**，新增一题因退款率用百分数而判错，另存单题复核结果。[分阶段追踪、逐题 SQL 和复现命令](eval/records/2026-12-02-product-scope/README.md)。
+
+## 改造 9：只读防护红队评测
+
+按攻击意图整理 50 条危险 SQL（越权读表、文件读写、加锁、系统信息泄露等），离线评测程序层防护。修复前拦截 **31/50**，放行的包括 CTE 同名遮蔽（`WITH tables AS (SELECT * FROM information_schema.tables) ...`）、带库名的表、`FOR UPDATE`、`USER()`。修复后 **50/50**，标准 SQL 和真实模型生成过的 SQL 共 444 次检查误杀 **0**。红队集是看过代码后写的，所以这个数字只说明已知绕过都补上了，数据库只读账号仍是必要的第二道防线。[分类结果、绕过原理和局限](eval/records/2026-12-05-guard-redteam/README.md)。
+
+```bash
+python -m scripts.guard_eval --tag guard-after   # 不调模型，几秒跑完
+```
+
+## 改造 10：故障注入，验证纠错回边
+
+真实评测里纠错回边一次都没触发过，无法证明它有用。于是把模型的第一条 SQL 按固定规则改坏（字段、表名、取值、漏口径、语法），看能不能被发现并修好。离线检出发现两个缺口：表名写错 **40/40** 被当成不安全 SQL 直接拒绝、永远进不了纠错；取值写错（`'北京' → '北京市'`）**0/33** 被检出，用户会拿到一个看起来正常的错数。修复后五类故障离线检出全部达到 100%，直接拒绝 40 → 0，真实模型答对过的 122 条 SQL 重放新校验误报 **0**。真实模型的修复率待在有密钥的机器上运行 `python -m scripts.eval --local --fault all`。[注入规则、前后对照和复现命令](eval/records/2026-12-05-fault-injection/README.md)。
 
 ## 分阶段提交与学习笔记
 
