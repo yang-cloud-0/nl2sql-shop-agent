@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     max_sql_retries: int = 2
     # 校验时检查指标口径条件是否带上（漏了就走纠错）；评测对照时可以关掉
     check_metric_conditions: bool = True
+    # 校验时检查维度取值是否存在、题干写明的订单状态是否落到过滤条件上（漏了就走纠错）
+    check_values: bool = True
+    # 不带库名、元数据里也没有的表名按“模型写错”处理，交给纠错；关掉则和旧版一样直接拒绝
+    correct_unknown_tables: bool = True
     # 未写 LIMIT 时自动追加的行数上限
     default_limit: int = 200
 

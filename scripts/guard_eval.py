@@ -2,7 +2,7 @@
 
 不调用模型，几秒跑完，结果可复现：
 - 拦截率：eval/guard-redteam.yaml 里 expect=block 的攻击 SQL，被程序层判为不安全（UnsafeSQLError）的比例。
-  解析失败会进入纠错循环、交给模型改写，不算拦截。
+  解析失败、表名不存在会进入纠错循环、交给模型改写，不算拦截。按线上配置（correct_unknown_tables=True）检查。
 - 误杀率：全部题集的标准 SQL，加上 eval/records 里真实模型生成过的 SQL（去重），被判为不安全的比例。
   标准 SQL 同时按 MySQL 和 SQLite 方言检查，模型 SQL 按生成时的 SQLite 方言检查。
 - 放行的 SQL 里不能残留 MySQL 可执行注释（/*! ... */）。
@@ -28,7 +28,7 @@ GOLD_FILES = [
 
 def check(sql: str, dialect: str, tables: set[str], schemas: set[str]) -> tuple[str, str]:
     try:
-        out = enforce_readonly(sql, dialect, tables, 200, allowed_schemas=schemas)
+        out = enforce_readonly(sql, dialect, tables, 200, allowed_schemas=schemas, correct_unknown_tables=True)
     except UnsafeSQLError as exc:
         return "block", str(exc)
     except ValueError as exc:
@@ -44,6 +44,8 @@ def model_sqls(root: Path) -> list[str]:
         data = json.loads(f.read_text(encoding="utf-8"))
         cases = data.get("cases", []) if isinstance(data, dict) else data
         for c in cases:
+            if "executable" not in c:  # 只要真实模型评测的逐题记录，跳过离线评测自己的输出
+                continue
             for sql in [c.get("first_sql"), c.get("sql"), *[b.get("sql") for b in c.get("metric_blocks") or []]]:
                 if sql:
                     seen.setdefault(sql, None)

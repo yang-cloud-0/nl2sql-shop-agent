@@ -39,6 +39,13 @@ class UnsafeSQLError(Exception):
     """违反只读规则。这类错误不进入纠错循环，直接拒绝。"""
 
 
+class UnknownTableError(ValueError):
+    """不带库名、元数据里也没有的表：多半是模型把 dim_user 写成了 users，按普通错误交给纠错。
+
+    纠错后的 SQL 仍要从头过一遍只读防护，最多纠错 max_sql_retries 次，所以不会因此放行任何未登记的表。
+    带库名的表（mysql.user）和 SQLite 系统表（sqlite_master）仍然直接拒绝。
+    """
+
 
 def _func_names(func: exp.Func) -> set[str]:
     names = {func.sql_name().upper()}
@@ -96,7 +103,8 @@ def _check_tokens(sql: str, dialect: str) -> None:
 
 
 def enforce_readonly(sql: str, dialect: str, allowed_tables: set[str], max_limit: int = 200,
-                     allowed_schemas: set[str] | frozenset[str] = frozenset()) -> str:
+                     allowed_schemas: set[str] | frozenset[str] = frozenset(),
+                     correct_unknown_tables: bool = False) -> str:
     _check_tokens(sql, dialect)
     try:
         statements = [s for s in sqlglot.parse(sql, read=dialect) if s is not None]
@@ -126,6 +134,8 @@ def enforce_readonly(sql: str, dialect: str, allowed_tables: set[str], max_limit
         if qualifier and qualifier not in schemas:
             raise UnsafeSQLError(f"不允许跨库访问 {table.db}.{table.name}")
         if table.name.lower() not in allowed_tables:
+            if correct_unknown_tables and not qualifier and not table.name.lower().startswith("sqlite_"):
+                raise UnknownTableError(f"表 {table.name} 不存在，只能使用：{', '.join(sorted(allowed_tables))}")
             raise UnsafeSQLError(f"不允许访问表 {table.name}")
 
     limit = tree.args.get("limit")

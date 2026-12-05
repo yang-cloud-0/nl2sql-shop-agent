@@ -33,6 +33,8 @@ async def main() -> int:
     parser.add_argument("--only", help="按逗号分隔题号，仅重跑指定用例")
     parser.add_argument("--local", action="store_true", help="不连 Docker 依赖，用本地内存实现")
     parser.add_argument("--no-metric-check", action="store_true", help="关闭指标口径检查，做对照实验")
+    parser.add_argument("--baseline-validators", action="store_true",
+                        help="关闭取值校验，未知表名按旧规则直接拒绝，用来和新校验做同版对照")
     parser.add_argument("--fault", choices=[*KINDS, "all"],
                         help="故障注入：把模型的第一条 SQL 改坏，检验校验和纠错回边；all 依次跑五类")
     args = parser.parse_args()
@@ -68,6 +70,7 @@ async def main() -> int:
     else:
         ctx = await default_context()
     original_metric_check = ctx.settings.check_metric_conditions
+    original_values = (ctx.settings.check_values, ctx.settings.correct_unknown_tables)
     faults = (KINDS if args.fault == "all" else [args.fault]) if args.fault else [None]
     settings_info = {
         "model": ctx.settings.llm_model,
@@ -86,7 +89,12 @@ async def main() -> int:
     try:
         if args.no_metric_check:
             ctx.settings.check_metric_conditions = False
+        if args.baseline_validators:
+            ctx.settings.check_values = False
+            ctx.settings.correct_unknown_tables = False
         settings_info["check_metric_conditions"] = ctx.settings.check_metric_conditions
+        settings_info["check_values"] = ctx.settings.check_values
+        settings_info["correct_unknown_tables"] = ctx.settings.correct_unknown_tables
         for fault in faults:
             tag = f"{args.tag}-{fault}" if args.fault == "all" else args.tag
             report = await evaluate(ctx, cases, tag, args.max_retries, on_case=print_case,
@@ -110,6 +118,7 @@ async def main() -> int:
                     print(f"  ✗ #{c.id} {c.question}  error={c.execution_error or c.error}  sql={c.sql}")
     finally:
         ctx.settings.check_metric_conditions = original_metric_check
+        ctx.settings.check_values, ctx.settings.correct_unknown_tables = original_values
         await ctx.engine.dispose()
     if fault_rows:
         print("\n| 故障 | 有效样本 | 检出 | 修复（有纠错回边） | 无回边时正确 | 被当成不安全拦截 | 未检出且答错 |")

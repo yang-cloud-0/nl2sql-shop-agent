@@ -36,7 +36,8 @@ async def test_harness_scores_oracle_and_wrong_answers(knowledge, engine):
     assert report.accuracy == 1.0 and report.executable_rate == 1.0
     wrong = RoutingFakeLLM(script=script(**{"生成SQL": ["SELECT 1"]}))
     report = await evaluate(make_context(knowledge, engine, wrong), cases, "wrong")
-    assert report.executable_rate == 1.0 and report.accuracy == 0.0
+    # 第 1 题题干写了“已支付”，SELECT 1 没有状态过滤，会被取值/状态校验拦下走纠错，最终不可执行
+    assert report.accuracy == 0.0 and report.cases[0].retries > 0
 
 
 async def test_evaluator_reuses_only_the_declared_session(knowledge, engine):

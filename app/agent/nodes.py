@@ -22,6 +22,7 @@ from .product_scope import BRAND_COLUMN, CATEGORY_COLUMN, recall_product_scope
 from .progress import emit
 from .result_shape import directly_counts_order_rows, result_shape_notes
 from .state import Context, QueryState
+from .value_check import missing_status_filter, unknown_values
 
 
 async def rewrite_question(state: QueryState, runtime: Runtime[Context]) -> dict:
@@ -371,7 +372,8 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
         # 只有 MySQL 的本库名可以作为表名前缀，其他库（mysql、information_schema 等）一律拒绝
         schemas = {ctx.engine.url.database} if dialect == "mysql" and ctx.engine.url.database else set()
         safe_sql = enforce_readonly(state["sql"], dialect, set(ctx.repo.tables), ctx.settings.default_limit,
-                                    allowed_schemas=schemas)
+                                    allowed_schemas=schemas,
+                                    correct_unknown_tables=ctx.settings.correct_unknown_tables)
     except UnsafeSQLError as exc:
         emit("validate_sql", "error", f"已拦截：{exc}")
         return {"error": f"已拦截不安全的 SQL：{exc}", "blocked": True}
@@ -396,6 +398,15 @@ async def validate_sql(state: QueryState, runtime: Runtime[Context]) -> dict:
         msg = "SQL 没有准确保留题目指定的商品范围：" + "、".join(missing)
         emit("validate_sql", "error", msg)
         return {"error": msg, "metric_issue": False}
+    # 取值和订单状态：SQL 能跑但查的值不存在，结果是 0 或空，数据库和 EXPLAIN 都不会报错
+    if ctx.settings.check_values:
+        problems = await unknown_values(safe_sql, dialect, ctx.repo, ctx.values, state["question"])
+        if status_issue := missing_status_filter(safe_sql, state["question"], dialect):
+            problems.append(status_issue)
+        if problems:
+            msg = "；".join(problems)
+            emit("validate_sql", "error", msg)
+            return {"error": msg, "metric_issue": False}
     if purchaser_count_only(state["question"], ctx.repo) and directly_counts_order_rows(safe_sql, dialect):
         msg = "问题统计独立用户，但 SQL 直接对订单行或订单 ID 计数。请按 user_id 去重后计数。"
         emit("validate_sql", "error", msg)
